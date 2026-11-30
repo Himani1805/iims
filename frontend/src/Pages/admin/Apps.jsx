@@ -1,8 +1,8 @@
-import { Box, Flex, Image, Text } from "@chakra-ui/react";
+import { Flex, Image, Text } from "@chakra-ui/react";
 import React from "react";
 import { Link } from "react-router-dom";
 
-export default function Apps({ data, count = 0, basePath = "/admin/dashboard" }) {
+export default function Apps({ data, basePath = "/admin/dashboard" }) {
   const endPoint = data.endPoint;
   return (
     <Link to={`${basePath}/${endPoint}`} style={{ textDecoration: "none", width: "100%" }}>
@@ -16,27 +16,9 @@ export default function Apps({ data, count = 0, basePath = "/admin/dashboard" })
         backgroundColor="white"
         padding={{ base: "8px 6px", md: "10px 7px" }}
         borderRadius="8px"
-        position="relative"
         transition="transform 0.15s ease, box-shadow 0.15s ease"
         _hover={{ transform: "translateY(-2px)", boxShadow: "md" }}
       >
-        {count > 0 && (
-          <Box
-            position="absolute"
-            top="4px"
-            right="6px"
-            bg="#1B3A4B"
-            color="white"
-            fontSize="10px"
-            px="6px"
-            py="1px"
-            borderRadius="999px"
-            minW="18px"
-            textAlign="center"
-          >
-            {count > 99 ? "99+" : count}
-          </Box>
-        )}
         <Flex h="50%" alignItems="center" justifyContent="center">
           <Image
             src={data.image}

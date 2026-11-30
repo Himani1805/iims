@@ -148,7 +148,7 @@ export default function AdminDashboard() {
         ) : (
           <SimpleGrid columns={{ base: 3, sm: 4, md: 6, lg: 8 }} spacing={{ base: 2, md: 3 }}>
             {academic.map((ele, i) => (
-              <Apps key={i} data={ele} count={counts?.[ele.endPoint] || 0} />
+              <Apps key={i} data={ele} />
             ))}
           </SimpleGrid>
         )}
@@ -167,7 +167,7 @@ export default function AdminDashboard() {
         ) : (
           <SimpleGrid columns={{ base: 3, sm: 4, md: 6, lg: 8 }} spacing={{ base: 2, md: 3 }}>
             {admin.map((ele, i) => (
-              <Apps key={i} data={ele} count={counts?.[ele.endPoint] || 0} />
+              <Apps key={i} data={ele} />
             ))}
           </SimpleGrid>
         )}

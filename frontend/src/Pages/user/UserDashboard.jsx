@@ -105,12 +105,7 @@ export default function UserDashboard() {
           ) : (
             <SimpleGrid columns={{ base: 3, sm: 4, md: 6, lg: 8 }} spacing={{ base: 2, md: 3 }}>
               {academic.map((ele, i) => (
-                <Apps
-                  key={i}
-                  data={ele}
-                  count={counts?.[ele.endPoint] || 0}
-                  basePath="/user/dashboard"
-                />
+                <Apps key={i} data={ele} basePath="/user/dashboard" />
               ))}
             </SimpleGrid>
           )}
@@ -124,12 +119,7 @@ export default function UserDashboard() {
           </Text>
           <SimpleGrid columns={{ base: 3, sm: 4, md: 6, lg: 8 }} spacing={{ base: 2, md: 3 }}>
             {admin.map((ele, i) => (
-              <Apps
-                key={i}
-                data={ele}
-                count={counts?.[ele.endPoint] || 0}
-                basePath="/user/dashboard"
-              />
+              <Apps key={i} data={ele} basePath="/user/dashboard" />
             ))}
           </SimpleGrid>
         </Box>

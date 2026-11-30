@@ -35,6 +35,7 @@ import {
   IconUsers,
   IconWorkspace,
 } from "./menuIcons";
+import NotificationBell from "./NotificationBell";
 
 const NAVY = "#1B3A4B";
 const TEAL = "#2A9D8F";
@@ -189,6 +190,8 @@ export default function Header() {
           minH="70px"
         >
           {isAuthenticated ? (
+            <>
+            <NotificationBell />
             <Menu placement="bottom-end" isLazy>
               <MenuButton
                 as={Button}
@@ -302,6 +305,7 @@ export default function Header() {
                 <NavRow icon={<IconLogout />} label="Logout" onClick={handleLogout} danger />
               </MenuList>
             </Menu>
+            </>
           ) : (
             <Flex gap={2}>
               <Button as={RouterLink} to="/login" size="sm" variant="ghost" color={NAVY}>
@@ -321,16 +325,17 @@ export default function Header() {
           )}
         </Flex>
 
-        <IconButton
-          display={{ base: "inline-flex", md: "none" }}
-          aria-label="Open menu"
-          icon={<HamburgerIcon />}
-          variant="outline"
-          borderColor={NAVY}
-          color={NAVY}
-          onClick={onOpen}
-          flexShrink={0}
-        />
+        <Flex display={{ base: "inline-flex", md: "none" }} align="center" gap={1} flexShrink={0}>
+          {isAuthenticated && <NotificationBell />}
+          <IconButton
+            aria-label="Open menu"
+            icon={<HamburgerIcon />}
+            variant="outline"
+            borderColor={NAVY}
+            color={NAVY}
+            onClick={onOpen}
+          />
+        </Flex>
       </Flex>
 
       <Drawer isOpen={isOpen} placement="right" onClose={onClose}>
