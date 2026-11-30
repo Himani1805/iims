@@ -5,6 +5,7 @@ import {
   SimpleGrid,
   Skeleton,
   Text,
+  useToast,
 } from "@chakra-ui/react";
 import React, { useEffect, useState } from "react";
 import { academic } from "../../assets/js/Academic";
@@ -15,6 +16,7 @@ import Apps from "../admin/Apps";
 
 export default function UserDashboard() {
   const { user, hasPermission } = useAuth();
+  const toast = useToast();
   const [counts, setCounts] = useState({});
   const [total, setTotal] = useState(0);
   const [loading, setLoading] = useState(true);
@@ -28,10 +30,15 @@ export default function UserDashboard() {
           setCounts(data.counts || {});
           setTotal(data.total || 0);
         }
-      } catch {
+      } catch (error) {
         if (alive) {
           setCounts({});
           setTotal(0);
+          toast({
+            title: error?.response?.data?.message || "Could not load workspace counts",
+            status: "error",
+            duration: 3500,
+          });
         }
       } finally {
         if (alive) setLoading(false);
@@ -41,7 +48,7 @@ export default function UserDashboard() {
     return () => {
       alive = false;
     };
-  }, []);
+  }, [toast]);
 
   return (
     <Box

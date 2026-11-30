@@ -15,7 +15,7 @@ import {
   Tr,
   useToast,
 } from "@chakra-ui/react";
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { Link as RouterLink } from "react-router-dom";
 import { useMasterData } from "../../context/MasterDataContext";
 import {
@@ -38,7 +38,11 @@ const TYPES = [
 
 export default function MasterDataAdmin() {
   const toast = useToast();
-  const { items, refresh } = useMasterData();
+  const { items, refresh, ensureLoaded } = useMasterData();
+
+  useEffect(() => {
+    ensureLoaded();
+  }, [ensureLoaded]);
   const [type, setType] = useState("Institution");
   const [name, setName] = useState("");
   const [editingId, setEditingId] = useState("");

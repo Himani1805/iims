@@ -74,7 +74,7 @@ export default function Login() {
           />
         </FormControl>
 
-        <FormControl mb={5} isRequired>
+        <FormControl mb={2} isRequired>
           <FormLabel>Password</FormLabel>
           <Input
             type="password"
@@ -83,6 +83,12 @@ export default function Login() {
             placeholder="••••••••"
           />
         </FormControl>
+
+        <Text mb={4} fontSize="sm" textAlign="right">
+          <Box as={RouterLink} to="/forgot-password" color="#2A9D8F" fontWeight="600">
+            Forgot password?
+          </Box>
+        </Text>
 
         <Button
           type="submit"

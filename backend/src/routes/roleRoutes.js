@@ -5,6 +5,7 @@ import { protect, requirePermission } from "../middleware/auth.js";
 import { validate } from "../middleware/validate.js";
 import { Role } from "../models/Role.js";
 import { User } from "../models/User.js";
+import { clearPermissionCache } from "../services/rbac.js";
 
 const router = express.Router();
 
@@ -110,6 +111,7 @@ router.put(
       }
 
       await role.save();
+      clearPermissionCache(role.name);
 
       return res.json({
         role: {
@@ -148,7 +150,9 @@ router.delete(
         });
       }
 
+      const roleName = role.name;
       await role.deleteOne();
+      clearPermissionCache(roleName);
       return res.json({ message: "Role deleted" });
     } catch (error) {
       return res.status(500).json({ message: error.message || "Failed to delete role" });

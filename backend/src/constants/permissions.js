@@ -59,6 +59,11 @@ export const PERMISSIONS = [
     label: "Manage roles & permissions",
     group: "Admin",
   },
+  {
+    key: "view_audit_logs",
+    label: "View audit logs",
+    group: "Admin",
+  },
 ];
 
 export const PERMISSION_KEYS = PERMISSIONS.map((p) => p.key);

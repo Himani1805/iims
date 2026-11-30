@@ -1,22 +1,33 @@
 import { DEFAULT_ROLES, PERMISSION_KEYS } from "../constants/permissions.js";
 import { Role } from "../models/Role.js";
 
+const permissionCache = new Map();
+const CACHE_TTL_MS = 60_000;
+
+export function clearPermissionCache(roleName) {
+  if (roleName) permissionCache.delete(String(roleName).toLowerCase());
+  else permissionCache.clear();
+}
+
 export async function ensureDefaultRoles() {
-  for (const role of DEFAULT_ROLES) {
-    await Role.updateOne(
-      { name: role.name },
-      {
-        $set: {
-          label: role.label,
-          description: role.description,
-          isSystem: role.isSystem,
-          permissions: role.permissions,
+  await Role.bulkWrite(
+    DEFAULT_ROLES.map((role) => ({
+      updateOne: {
+        filter: { name: role.name },
+        update: {
+          $set: {
+            label: role.label,
+            description: role.description,
+            isSystem: role.isSystem,
+            permissions: role.permissions,
+          },
+          $setOnInsert: { name: role.name },
         },
-        $setOnInsert: { name: role.name },
+        upsert: true,
       },
-      { upsert: true }
-    );
-  }
+    }))
+  );
+  clearPermissionCache();
 }
 
 export async function getRoleByName(name) {
@@ -25,19 +36,31 @@ export async function getRoleByName(name) {
 }
 
 export async function getPermissionsForRole(roleName) {
-  const role = await getRoleByName(roleName);
-  if (!role) {
-    // Fallback for legacy data before roles are seeded
-    if (roleName === "admin") return [...PERMISSION_KEYS];
-    return [
-      "access_user_workspace",
-      "view_academic",
-      "create_records",
-      "edit_own_records",
-      "delete_own_records",
-    ];
+  const key = String(roleName || "").toLowerCase().trim();
+  const cached = permissionCache.get(key);
+  if (cached && cached.expires > Date.now()) {
+    return cached.permissions;
   }
-  return role.permissions || [];
+
+  const role = await getRoleByName(key);
+  let permissions;
+  if (!role) {
+    if (key === "admin") permissions = [...PERMISSION_KEYS];
+    else {
+      permissions = [
+        "access_user_workspace",
+        "view_academic",
+        "create_records",
+        "edit_own_records",
+        "delete_own_records",
+      ];
+    }
+  } else {
+    permissions = role.permissions || [];
+  }
+
+  permissionCache.set(key, { permissions, expires: Date.now() + CACHE_TTL_MS });
+  return permissions;
 }
 
 export function hasPermission(permissions = [], required) {

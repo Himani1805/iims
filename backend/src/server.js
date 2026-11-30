@@ -1,12 +1,16 @@
+import cookieParser from "cookie-parser";
 import cors from "cors";
 import dotenv from "dotenv";
 import express from "express";
+import helmet from "helmet";
 import { connectDB } from "./config/db.js";
 import { apiLimiter } from "./middleware/rateLimit.js";
 import authRoutes from "./routes/authRoutes.js";
+import auditRoutes from "./routes/auditRoutes.js";
 import masterDataRoutes from "./routes/masterDataRoutes.js";
 import recordRoutes from "./routes/recordRoutes.js";
 import roleRoutes from "./routes/roleRoutes.js";
+import settingsRoutes from "./routes/settingsRoutes.js";
 import { ensureDefaultRoles } from "./services/rbac.js";
 
 dotenv.config();
@@ -14,7 +18,6 @@ dotenv.config();
 const app = express();
 const PORT = Number(process.env.PORT) || 5050;
 
-// Required behind Render / reverse proxies (rate-limit + correct client IP)
 app.set("trust proxy", 1);
 
 const allowedOrigins = [
@@ -28,6 +31,12 @@ const allowedOrigins = [
 ];
 
 app.use(
+  helmet({
+    crossOriginResourcePolicy: { policy: "cross-origin" },
+  })
+);
+
+app.use(
   cors({
     origin(origin, callback) {
       if (!origin || allowedOrigins.includes(origin)) {
@@ -39,6 +48,7 @@ app.use(
   })
 );
 app.use(express.json({ limit: "1mb" }));
+app.use(cookieParser());
 app.use("/api", apiLimiter);
 
 app.get("/", (_req, res) => {
@@ -53,6 +63,8 @@ app.use("/api/auth", authRoutes);
 app.use("/api/roles", roleRoutes);
 app.use("/api/master-data", masterDataRoutes);
 app.use("/api/records", recordRoutes);
+app.use("/api/audit-logs", auditRoutes);
+app.use("/api/settings", settingsRoutes);
 
 app.use((err, _req, res, _next) => {
   console.error(err);

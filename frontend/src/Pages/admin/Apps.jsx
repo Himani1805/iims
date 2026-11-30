@@ -1,6 +1,27 @@
-import { Box, Flex, Image, Text } from "@chakra-ui/react";
+import { Box, Flex, Text } from "@chakra-ui/react";
 import React from "react";
 import { Link } from "react-router-dom";
+
+/** Local tile glyph — avoids 40+ external CDN icon requests on dashboard. */
+function TileIcon({ title }) {
+  const letter = (title || "?").trim().charAt(0).toUpperCase();
+  return (
+    <Flex
+      w={{ base: "36px", md: "40px" }}
+      h={{ base: "36px", md: "40px" }}
+      align="center"
+      justify="center"
+      borderRadius="10px"
+      bg="#E9F6FF"
+      color="#1B3A4B"
+      fontWeight="700"
+      fontSize="15px"
+      border="1px solid #cfe3f0"
+    >
+      {letter}
+    </Flex>
+  );
+}
 
 export default function Apps({ data, count = 0, basePath = "/admin/dashboard" }) {
   const endPoint = data.endPoint;
@@ -38,13 +59,7 @@ export default function Apps({ data, count = 0, basePath = "/admin/dashboard" })
           </Box>
         )}
         <Flex h="50%" alignItems="center" justifyContent="center">
-          <Image
-            src={data.image}
-            width={{ base: "24px", md: "28px" }}
-            height={{ base: "24px", md: "28px" }}
-            objectFit="contain"
-            alt=""
-          />
+          <TileIcon title={data.title} />
         </Flex>
         <Flex h="50%" alignItems="center" px={1}>
           <Text

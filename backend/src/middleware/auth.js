@@ -6,6 +6,24 @@ import {
   hasPermission,
 } from "../services/rbac.js";
 
+const COOKIE_NAME = "hs_token";
+
+export function getCookieName() {
+  return COOKIE_NAME;
+}
+
+export function cookieOptions() {
+  const secure =
+    process.env.COOKIE_SECURE === "true" || process.env.NODE_ENV === "production";
+  return {
+    httpOnly: true,
+    secure,
+    sameSite: secure ? "none" : "lax",
+    maxAge: 7 * 24 * 60 * 60 * 1000,
+    path: "/",
+  };
+}
+
 export function signToken(user) {
   return jwt.sign(
     { id: user._id, role: user.role, email: user.email },
@@ -14,10 +32,27 @@ export function signToken(user) {
   );
 }
 
+export function setAuthCookie(res, token) {
+  res.cookie(COOKIE_NAME, token, cookieOptions());
+}
+
+export function clearAuthCookie(res) {
+  res.clearCookie(COOKIE_NAME, {
+    ...cookieOptions(),
+    maxAge: 0,
+  });
+}
+
+function extractToken(req) {
+  const header = req.headers.authorization || "";
+  if (header.startsWith("Bearer ")) return header.slice(7);
+  if (req.cookies?.[COOKIE_NAME]) return req.cookies[COOKIE_NAME];
+  return null;
+}
+
 export async function protect(req, res, next) {
   try {
-    const header = req.headers.authorization || "";
-    const token = header.startsWith("Bearer ") ? header.slice(7) : null;
+    const token = extractToken(req);
 
     if (!token) {
       return res.status(401).json({ message: "Login required" });
@@ -28,6 +63,10 @@ export async function protect(req, res, next) {
 
     if (!user) {
       return res.status(401).json({ message: "User not found" });
+    }
+
+    if (user.isActive === false) {
+      return res.status(403).json({ message: "Account is deactivated" });
     }
 
     const permissions = await getPermissionsForRole(user.role);

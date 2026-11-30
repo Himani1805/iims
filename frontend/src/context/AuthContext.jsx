@@ -13,63 +13,102 @@ function homePathFor(user) {
   return "/user/dashboard";
 }
 
+function readCachedUser() {
+  try {
+    const raw = localStorage.getItem(USER_KEY);
+    return raw ? JSON.parse(raw) : null;
+  } catch {
+    return null;
+  }
+}
+
 export function AuthProvider({ children }) {
-  const [user, setUser] = useState(() => {
-    try {
-      const raw = localStorage.getItem(USER_KEY);
-      return raw ? JSON.parse(raw) : null;
-    } catch {
-      return null;
-    }
-  });
-  const [token, setToken] = useState(() => localStorage.getItem(TOKEN_KEY) || "");
-  const [loading, setLoading] = useState(Boolean(localStorage.getItem(TOKEN_KEY)));
+  const cachedUser = readCachedUser();
+  const cachedToken = localStorage.getItem(TOKEN_KEY) || "";
+  const [user, setUser] = useState(cachedUser);
+  const [token, setToken] = useState(cachedToken);
+  // Don't block UI when we already have a cached session
+  const [loading, setLoading] = useState(Boolean(cachedToken && !cachedUser));
 
   useEffect(() => {
+    let alive = true;
     async function loadMe() {
-      if (!token) {
-        setLoading(false);
+      if (!token && !cachedUser) {
+        if (alive) setLoading(false);
         return;
       }
       try {
         const { data } = await api.get("/auth/me");
+        if (!alive) return;
         setUser(data.user);
         localStorage.setItem(USER_KEY, JSON.stringify(data.user));
       } catch {
+        if (!alive) return;
         localStorage.removeItem(TOKEN_KEY);
         localStorage.removeItem(USER_KEY);
         setToken("");
         setUser(null);
       } finally {
-        setLoading(false);
+        if (alive) setLoading(false);
       }
     }
     loadMe();
+    return () => {
+      alive = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [token]);
+
+  function persistSession(nextToken, nextUser) {
+    if (nextToken) {
+      localStorage.setItem(TOKEN_KEY, nextToken);
+      setToken(nextToken);
+    }
+    localStorage.setItem(USER_KEY, JSON.stringify(nextUser));
+    setUser(nextUser);
+  }
 
   async function login(email, password) {
     const { data } = await api.post("/auth/login", { email, password });
-    localStorage.setItem(TOKEN_KEY, data.token);
-    localStorage.setItem(USER_KEY, JSON.stringify(data.user));
-    setToken(data.token);
-    setUser(data.user);
+    persistSession(data.token, data.user);
     return data.user;
   }
 
   async function signup(name, email, password) {
     const { data } = await api.post("/auth/signup", { name, email, password });
-    localStorage.setItem(TOKEN_KEY, data.token);
-    localStorage.setItem(USER_KEY, JSON.stringify(data.user));
-    setToken(data.token);
-    setUser(data.user);
+    persistSession(data.token, data.user);
     return data.user;
   }
 
-  function logout() {
+  async function logout() {
+    try {
+      await api.post("/auth/logout");
+    } catch {
+      // cookie/session may already be gone
+    }
     localStorage.removeItem(TOKEN_KEY);
     localStorage.removeItem(USER_KEY);
     setToken("");
     setUser(null);
+  }
+
+  function setSessionUser(nextUser) {
+    setUser(nextUser);
+    localStorage.setItem(USER_KEY, JSON.stringify(nextUser));
+  }
+
+  async function updateProfile({ name }) {
+    const { data } = await api.patch("/auth/me", { name });
+    setSessionUser(data.user);
+    return data.user;
+  }
+
+  async function changePassword({ currentPassword, newPassword }) {
+    const { data } = await api.post("/auth/change-password", {
+      currentPassword,
+      newPassword,
+    });
+    return data;
   }
 
   const permissions = user?.permissions || [];
@@ -80,7 +119,7 @@ export function AuthProvider({ children }) {
       token,
       loading,
       permissions,
-      isAuthenticated: Boolean(user && token),
+      isAuthenticated: Boolean(user && (token || user)),
       isAdmin: user?.role === "admin" || permissions.includes("access_admin_panel"),
       hasPermission: (key) => permissions.includes(key),
       hasAnyPermission: (keys = []) => keys.some((key) => permissions.includes(key)),
@@ -88,6 +127,9 @@ export function AuthProvider({ children }) {
       login,
       signup,
       logout,
+      updateProfile,
+      changePassword,
+      setSessionUser,
     }),
     [user, token, loading, permissions]
   );

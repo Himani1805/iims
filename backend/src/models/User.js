@@ -19,12 +19,17 @@ const userSchema = new mongoose.Schema(
       lowercase: true,
       trim: true,
     },
-    // Job title in school/college (Professor, Registrar, etc.) — separate from access role
     designation: {
       type: String,
       default: "",
       trim: true,
     },
+    isActive: { type: Boolean, default: true, index: true },
+    emailVerified: { type: Boolean, default: false },
+    emailVerifyTokenHash: { type: String, default: "" },
+    emailVerifyExpires: { type: Date, default: null },
+    resetPasswordTokenHash: { type: String, default: "" },
+    resetPasswordExpires: { type: Date, default: null },
   },
   { timestamps: true }
 );
@@ -46,6 +51,8 @@ userSchema.methods.toSafeJSON = function toSafeJSON(permissions = []) {
     email: this.email,
     role: this.role,
     designation: this.designation || "",
+    isActive: this.isActive !== false,
+    emailVerified: Boolean(this.emailVerified),
     permissions,
   };
 };

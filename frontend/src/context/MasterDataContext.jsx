@@ -1,75 +1,82 @@
-import React, { createContext, useContext, useEffect, useMemo, useState } from "react";
-import {
-  AcademicYear,
-  Department,
-  Designation,
-  Institution,
-  Programme,
-  ProgrammeType,
-  School,
-  Section,
-  Semester,
-} from "../assets/js/data/Commondata/commonData.js";
+import React, { createContext, useCallback, useContext, useMemo, useRef, useState } from "react";
 import { getMasterData } from "../services/masterDataApi";
 import { useAuth } from "./AuthContext";
 
 const MasterDataContext = createContext(null);
 
-const FALLBACK = {
-  Institution: Institution.map((item) => ({ id: item.id, name: item.name })),
-  School: School.map((item) => ({ id: item.id, name: item.name })),
-  Department: Department.map((item) => ({ id: item.id, name: item.name })),
-  Designation: Designation.map((item) => ({ id: item.id, name: item.name })),
-  AcademicYear: AcademicYear.map((item) => ({ id: item.id, name: item.year })),
-  ProgrammeType: ProgrammeType.map((item) => ({ id: item.id, name: item.name })),
-  Programme: Programme.map((item) => ({ id: item.id, name: item.name })),
-  Semester: Semester.map((item) => ({ id: item.id, name: item.name })),
-  Section: Section.map((item) => ({ id: item.id, name: item.name })),
+const EMPTY = {
+  Institution: [],
+  School: [],
+  Department: [],
+  Designation: [],
+  AcademicYear: [],
+  ProgrammeType: [],
+  Programme: [],
+  Semester: [],
+  Section: [],
 };
 
 export function MasterDataProvider({ children }) {
   const { isAuthenticated } = useAuth();
-  const [items, setItems] = useState(FALLBACK);
+  const [items, setItems] = useState(EMPTY);
   const [loading, setLoading] = useState(false);
+  const loadedRef = useRef(false);
+  const inflightRef = useRef(null);
 
-  async function refresh() {
+  const refresh = useCallback(async () => {
     if (!isAuthenticated) {
-      setItems(FALLBACK);
-      return;
+      setItems(EMPTY);
+      loadedRef.current = false;
+      return EMPTY;
     }
-    setLoading(true);
-    try {
-      const data = await getMasterData();
-      setItems({
-        Institution: data.Institution?.length ? data.Institution : FALLBACK.Institution,
-        School: data.School?.length ? data.School : FALLBACK.School,
-        Department: data.Department?.length ? data.Department : FALLBACK.Department,
-        Designation: data.Designation?.length ? data.Designation : FALLBACK.Designation,
-        AcademicYear: data.AcademicYear?.length ? data.AcademicYear : FALLBACK.AcademicYear,
-        ProgrammeType: data.ProgrammeType?.length ? data.ProgrammeType : FALLBACK.ProgrammeType,
-        Programme: data.Programme?.length ? data.Programme : FALLBACK.Programme,
-        Semester: data.Semester?.length ? data.Semester : FALLBACK.Semester,
-        Section: data.Section?.length ? data.Section : FALLBACK.Section,
-      });
-    } catch {
-      setItems(FALLBACK);
-    } finally {
-      setLoading(false);
-    }
-  }
 
-  useEffect(() => {
-    refresh();
+    if (inflightRef.current) return inflightRef.current;
+
+    setLoading(true);
+    inflightRef.current = (async () => {
+      try {
+        const data = await getMasterData();
+        const next = {
+          Institution: data.Institution || [],
+          School: data.School || [],
+          Department: data.Department || [],
+          Designation: data.Designation || [],
+          AcademicYear: data.AcademicYear || [],
+          ProgrammeType: data.ProgrammeType || [],
+          Programme: data.Programme || [],
+          Semester: data.Semester || [],
+          Section: data.Section || [],
+        };
+        setItems(next);
+        loadedRef.current = true;
+        return next;
+      } catch {
+        setItems(EMPTY);
+        return EMPTY;
+      } finally {
+        setLoading(false);
+        inflightRef.current = null;
+      }
+    })();
+
+    return inflightRef.current;
   }, [isAuthenticated]);
+
+  const ensureLoaded = useCallback(async () => {
+    if (!isAuthenticated) return EMPTY;
+    if (loadedRef.current) return items;
+    return refresh();
+  }, [isAuthenticated, items, refresh]);
 
   const value = useMemo(
     () => ({
       items,
       loading,
       refresh,
+      ensureLoaded,
       optionsFor: (type) => items[type] || [],
     }),
-    [items, loading]
+    [items, loading, refresh, ensureLoaded]
   );
 
   return (

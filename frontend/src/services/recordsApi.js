@@ -1,7 +1,7 @@
 import api from "./api";
 
 export async function getRecordsSummary() {
-  const { data } = await api.get("/records");
+  const { data } = await api.get("/records/summary");
   return data;
 }
 

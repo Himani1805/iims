@@ -17,6 +17,8 @@ async function seed() {
     existing.role = "admin";
     existing.designation = existing.designation || "Director";
     existing.password = "admin123";
+    existing.isActive = true;
+    existing.emailVerified = true;
     await existing.save();
     console.log("Admin updated:", email, "/ admin123");
   } else {
@@ -26,6 +28,8 @@ async function seed() {
       password: "admin123",
       role: "admin",
       designation: "Director",
+      isActive: true,
+      emailVerified: true,
     });
     console.log("Admin created:", email, "/ admin123");
   }

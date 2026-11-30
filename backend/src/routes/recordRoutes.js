@@ -1,13 +1,24 @@
 import express from "express";
 import { body, param, query } from "express-validator";
-import { Record } from "../models/Record.js";
+import { isAcademicModule } from "../constants/modules.js";
+import { Record, notDeleted } from "../models/Record.js";
 import { protect, requirePermission } from "../middleware/auth.js";
 import { validate } from "../middleware/validate.js";
 import { hasPermission } from "../services/rbac.js";
+import { writeAudit } from "../services/audit.js";
 
 const router = express.Router();
 
 router.use(protect);
+
+function canViewModule(permissions, moduleKey) {
+  if (hasPermission(permissions, "access_admin_panel")) return true;
+  if (hasPermission(permissions, "edit_all_records")) return true;
+  if (isAcademicModule(moduleKey)) {
+    return hasPermission(permissions, "view_academic");
+  }
+  return hasPermission(permissions, "view_admin_modules");
+}
 
 function canEditRecord(permissions, user, record) {
   if (hasPermission(permissions, "edit_all_records")) return true;
@@ -35,27 +46,37 @@ function serializeRecord(item, user, permissions) {
   };
 }
 
-router.get("/", async (req, res) => {
-  try {
-    const [grouped, recent, total] = await Promise.all([
-      Record.aggregate([
-        { $group: { _id: "$moduleKey", count: { $sum: 1 } } },
-        { $sort: { count: -1 } },
-      ]),
-      Record.find().sort({ createdAt: -1 }).limit(8).lean(),
-      Record.countDocuments(),
-    ]);
+async function buildSummary(req, includeRecent) {
+  const permissions = req.permissions || [];
+  const [grouped, recent] = await Promise.all([
+    Record.aggregate([
+      { $match: notDeleted },
+      { $group: { _id: "$moduleKey", count: { $sum: 1 } } },
+      { $sort: { count: -1 } },
+    ]),
+    includeRecent
+      ? Record.find(notDeleted).sort({ createdAt: -1 }).limit(40).lean()
+      : Promise.resolve([]),
+  ]);
 
-    return res.json({
-      total,
-      role: req.user.role,
-      permissions: req.permissions || [],
-      counts: grouped.reduce((acc, row) => {
-        acc[row._id] = row.count;
-        return acc;
-      }, {}),
-      recent: recent.map((item) => ({
-        ...serializeRecord(item, req.user, req.permissions || []),
+  const counts = {};
+  let total = 0;
+  for (const row of grouped) {
+    if (!canViewModule(permissions, row._id)) continue;
+    counts[row._id] = row.count;
+    total += row.count;
+  }
+
+  const payload = { total, counts };
+
+  if (includeRecent) {
+    payload.role = req.user.role;
+    payload.permissions = permissions;
+    payload.recent = recent
+      .filter((item) => canViewModule(permissions, item.moduleKey))
+      .slice(0, 8)
+      .map((item) => ({
+        ...serializeRecord(item, req.user, permissions),
         summary:
           item.data?.Title ||
           item.data?.Faculty ||
@@ -65,8 +86,23 @@ router.get("/", async (req, res) => {
           item.data?.Programme ||
           item.data?.Notes ||
           "Record",
-      })),
-    });
+      }));
+  }
+
+  return payload;
+}
+
+router.get("/summary", async (req, res) => {
+  try {
+    return res.json(await buildSummary(req, false));
+  } catch (error) {
+    return res.status(500).json({ message: error.message || "Failed to load summary" });
+  }
+});
+
+router.get("/", async (req, res) => {
+  try {
+    return res.json(await buildSummary(req, true));
   } catch (error) {
     return res.status(500).json({ message: error.message || "Failed to load summary" });
   }
@@ -82,11 +118,15 @@ router.get(
   validate,
   async (req, res) => {
     try {
+      if (!canViewModule(req.permissions || [], req.params.moduleKey)) {
+        return res.status(403).json({ message: "You cannot view this module" });
+      }
+
       const page = Number(req.query.page || 1);
       const limit = Number(req.query.limit || 20);
       const q = String(req.query.q || "").trim();
       const mineOnly = req.query.mine === "true" || req.query.mine === "1";
-      const filter = { moduleKey: req.params.moduleKey };
+      const filter = { moduleKey: req.params.moduleKey, ...notDeleted };
 
       if (mineOnly) {
         filter.createdBy = req.user._id;
@@ -106,7 +146,6 @@ router.get(
           { "data.Department": { $regex: q, $options: "i" } },
           { "data.HolidayName": { $regex: q, $options: "i" } },
           { "data.Designation": { $regex: q, $options: "i" } },
-          { "data.Faculty": { $regex: q, $options: "i" } },
         ];
       }
 
@@ -149,6 +188,10 @@ router.post(
   validate,
   async (req, res) => {
     try {
+      if (!canViewModule(req.permissions || [], req.params.moduleKey)) {
+        return res.status(403).json({ message: "You cannot create records in this module" });
+      }
+
       const data = { ...(req.body || {}) };
       delete data.id;
       delete data._id;
@@ -167,6 +210,15 @@ router.post(
         moduleKey: req.params.moduleKey,
         data,
         createdBy: req.user._id,
+      });
+
+      await writeAudit({
+        action: "record.create",
+        summary: `Created record in ${req.params.moduleKey}`,
+        actor: req.user,
+        targetType: "record",
+        targetId: record._id,
+        meta: { moduleKey: req.params.moduleKey },
       });
 
       return res.status(201).json({
@@ -188,6 +240,7 @@ router.put(
       const existing = await Record.findOne({
         _id: req.params.id,
         moduleKey: req.params.moduleKey,
+        ...notDeleted,
       });
 
       if (!existing) {
@@ -211,6 +264,15 @@ router.put(
       existing.data = data;
       await existing.save();
 
+      await writeAudit({
+        action: "record.update",
+        summary: `Updated record in ${req.params.moduleKey}`,
+        actor: req.user,
+        targetType: "record",
+        targetId: existing._id,
+        meta: { moduleKey: req.params.moduleKey },
+      });
+
       return res.json({
         record: serializeRecord(existing.toObject(), req.user, req.permissions || []),
       });
@@ -230,6 +292,7 @@ router.delete(
       const existing = await Record.findOne({
         _id: req.params.id,
         moduleKey: req.params.moduleKey,
+        ...notDeleted,
       });
 
       if (!existing) {
@@ -240,7 +303,19 @@ router.delete(
         return res.status(403).json({ message: "You cannot delete this record" });
       }
 
-      await existing.deleteOne();
+      existing.deletedAt = new Date();
+      existing.deletedBy = req.user._id;
+      await existing.save();
+
+      await writeAudit({
+        action: "record.delete",
+        summary: `Soft-deleted record in ${req.params.moduleKey}`,
+        actor: req.user,
+        targetType: "record",
+        targetId: existing._id,
+        meta: { moduleKey: req.params.moduleKey },
+      });
+
       return res.json({ message: "Record deleted" });
     } catch (error) {
       return res.status(500).json({ message: error.message || "Failed to delete record" });

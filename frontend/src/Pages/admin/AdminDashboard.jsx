@@ -5,6 +5,7 @@ import {
   SimpleGrid,
   Skeleton,
   Text,
+  useToast,
 } from "@chakra-ui/react";
 import React, { useEffect, useState } from "react";
 import { Link as RouterLink } from "react-router-dom";
@@ -16,6 +17,7 @@ import Apps from "./Apps";
 
 export default function AdminDashboard() {
   const { hasPermission } = useAuth();
+  const toast = useToast();
   const [counts, setCounts] = useState({});
   const [total, setTotal] = useState(0);
   const [loading, setLoading] = useState(true);
@@ -29,10 +31,15 @@ export default function AdminDashboard() {
           setCounts(data.counts || {});
           setTotal(data.total || 0);
         }
-      } catch {
+      } catch (error) {
         if (alive) {
           setCounts({});
           setTotal(0);
+          toast({
+            title: error?.response?.data?.message || "Could not load dashboard counts",
+            status: "error",
+            duration: 3500,
+          });
         }
       } finally {
         if (alive) setLoading(false);
@@ -42,7 +49,7 @@ export default function AdminDashboard() {
     return () => {
       alive = false;
     };
-  }, []);
+  }, [toast]);
 
   return (
     <Box

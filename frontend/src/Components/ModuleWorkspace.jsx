@@ -46,7 +46,7 @@ function emptyForm(config) {
 export default function ModuleWorkspace({ moduleKey, backTo = "/admin/dashboard" }) {
   const toast = useToast();
   const { hasPermission, user } = useAuth();
-  const { optionsFor } = useMasterData();
+  const { optionsFor, ensureLoaded } = useMasterData();
   const canCreate = hasPermission("create_records");
   const isAdmin = user?.role === "admin";
   const config = useMemo(() => getModuleConfig(moduleKey), [moduleKey]);
@@ -83,6 +83,14 @@ export default function ModuleWorkspace({ moduleKey, backTo = "/admin/dashboard"
       setLoading(false);
     }
   }
+
+  useEffect(() => {
+    ensureLoaded();
+  }, [ensureLoaded]);
+
+  useEffect(() => {
+    ensureLoaded();
+  }, [ensureLoaded]);
 
   useEffect(() => {
     setForm(emptyForm(config));
