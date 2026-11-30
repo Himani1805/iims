@@ -105,6 +105,8 @@ router.get(
           { "data.School": { $regex: q, $options: "i" } },
           { "data.Department": { $regex: q, $options: "i" } },
           { "data.HolidayName": { $regex: q, $options: "i" } },
+          { "data.Designation": { $regex: q, $options: "i" } },
+          { "data.Faculty": { $regex: q, $options: "i" } },
         ];
       }
 

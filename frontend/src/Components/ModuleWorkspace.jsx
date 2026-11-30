@@ -188,7 +188,9 @@ export default function ModuleWorkspace({ moduleKey, backTo = "/admin/dashboard"
   }
 
   const columns = [
-    ...(config.academicFields ? ["Institution", "School", "Department", "Programme"] : []),
+    ...(config.academicFields
+      ? ["Institution", "School", "Department", "Designation", "Programme"]
+      : []),
     ...config.fields.map((f) => f.key),
   ].slice(0, 5);
 

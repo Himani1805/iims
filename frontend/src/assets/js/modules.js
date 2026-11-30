@@ -5,6 +5,7 @@ export const ACADEMIC_FIELD_KEYS = [
   "Institution",
   "School",
   "Department",
+  "Designation",
   "AcademicYear",
   "ProgrammeType",
   "Programme",

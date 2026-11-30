@@ -9,6 +9,7 @@ const TYPES = [
   "Institution",
   "School",
   "Department",
+  "Designation",
   "AcademicYear",
   "ProgrammeType",
   "Programme",

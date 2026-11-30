@@ -28,6 +28,7 @@ const TYPES = [
   "Institution",
   "School",
   "Department",
+  "Designation",
   "AcademicYear",
   "ProgrammeType",
   "Programme",
@@ -99,7 +100,7 @@ export default function MasterDataAdmin() {
             Master Data
           </Text>
           <Text fontSize="sm" color="gray.600">
-            Manage Institution, School, Programme and other shared dropdown values.
+            Manage Institution, School, Designation, Programme and other shared dropdown values.
           </Text>
         </Box>
         <Button

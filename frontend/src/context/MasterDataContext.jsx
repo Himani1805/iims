@@ -2,6 +2,7 @@ import React, { createContext, useContext, useEffect, useMemo, useState } from "
 import {
   AcademicYear,
   Department,
+  Designation,
   Institution,
   Programme,
   ProgrammeType,
@@ -18,6 +19,7 @@ const FALLBACK = {
   Institution: Institution.map((item) => ({ id: item.id, name: item.name })),
   School: School.map((item) => ({ id: item.id, name: item.name })),
   Department: Department.map((item) => ({ id: item.id, name: item.name })),
+  Designation: Designation.map((item) => ({ id: item.id, name: item.name })),
   AcademicYear: AcademicYear.map((item) => ({ id: item.id, name: item.year })),
   ProgrammeType: ProgrammeType.map((item) => ({ id: item.id, name: item.name })),
   Programme: Programme.map((item) => ({ id: item.id, name: item.name })),
@@ -42,6 +44,7 @@ export function MasterDataProvider({ children }) {
         Institution: data.Institution?.length ? data.Institution : FALLBACK.Institution,
         School: data.School?.length ? data.School : FALLBACK.School,
         Department: data.Department?.length ? data.Department : FALLBACK.Department,
+        Designation: data.Designation?.length ? data.Designation : FALLBACK.Designation,
         AcademicYear: data.AcademicYear?.length ? data.AcademicYear : FALLBACK.AcademicYear,
         ProgrammeType: data.ProgrammeType?.length ? data.ProgrammeType : FALLBACK.ProgrammeType,
         Programme: data.Programme?.length ? data.Programme : FALLBACK.Programme,

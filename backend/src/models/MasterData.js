@@ -9,6 +9,7 @@ const masterDataSchema = new mongoose.Schema(
         "Institution",
         "School",
         "Department",
+        "Designation",
         "AcademicYear",
         "ProgrammeType",
         "Programme",
