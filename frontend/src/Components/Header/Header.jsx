@@ -127,7 +127,9 @@ export default function Header() {
                   {user?.name || "User"}
                 </Text>
                 <Text fontSize="12px" color="gray.600" noOfLines={1}>
-                  {user?.role || "user"}
+                  {user?.designation
+                    ? `${user.designation} · ${user?.role || "user"}`
+                    : user?.role || "user"}
                 </Text>
               </Box>
               {hasPermission("access_admin_panel") && (
@@ -202,7 +204,9 @@ export default function Header() {
               {isAuthenticated ? (
                 <>
                   <Text fontSize="sm" color="gray.600">
-                    Role: {user?.role || "user"}
+                    {user?.designation ? `Designation: ${user.designation}` : null}
+                    {user?.designation ? " · " : ""}
+                    Access role: {user?.role || "user"}
                   </Text>
                   {hasPermission("access_admin_panel") && (
                     <Button variant="outline" onClick={() => go("/admin/dashboard")}>

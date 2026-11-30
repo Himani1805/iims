@@ -15,6 +15,7 @@ async function seed() {
   if (existing) {
     existing.name = "Himani Sharma";
     existing.role = "admin";
+    existing.designation = existing.designation || "Director";
     existing.password = "admin123";
     await existing.save();
     console.log("Admin updated:", email, "/ admin123");
@@ -24,6 +25,7 @@ async function seed() {
       email,
       password: "admin123",
       role: "admin",
+      designation: "Director",
     });
     console.log("Admin created:", email, "/ admin123");
   }

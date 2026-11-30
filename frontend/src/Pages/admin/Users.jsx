@@ -16,16 +16,19 @@ import {
 import React, { useEffect, useState } from "react";
 import { Link as RouterLink } from "react-router-dom";
 import { useAuth } from "../../context/AuthContext";
+import { useMasterData } from "../../context/MasterDataContext";
 import { listRoleOptions } from "../../services/rolesApi";
-import { listUsers, updateUserRole } from "../../services/usersApi";
+import { listUsers, updateUserDesignation, updateUserRole } from "../../services/usersApi";
 
 export default function Users() {
   const toast = useToast();
   const { user: currentUser, hasPermission } = useAuth();
+  const { optionsFor } = useMasterData();
+  const designations = optionsFor("Designation");
   const [users, setUsers] = useState([]);
   const [roles, setRoles] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [savingId, setSavingId] = useState("");
+  const [savingKey, setSavingKey] = useState("");
 
   async function refresh() {
     setLoading(true);
@@ -49,11 +52,11 @@ export default function Users() {
   }, []);
 
   async function handleRoleChange(id, role) {
-    setSavingId(id);
+    setSavingKey(`${id}-role`);
     try {
       const updated = await updateUserRole(id, role);
-      setUsers((prev) => prev.map((u) => (u.id === updated.id ? updated : u)));
-      toast({ title: "Role updated", status: "success", duration: 1600 });
+      setUsers((prev) => prev.map((u) => (u.id === updated.id ? { ...u, ...updated } : u)));
+      toast({ title: "Access role updated", status: "success", duration: 1600 });
     } catch (error) {
       toast({
         title: error.response?.data?.message || "Failed to update role",
@@ -61,7 +64,24 @@ export default function Users() {
         duration: 2500,
       });
     } finally {
-      setSavingId("");
+      setSavingKey("");
+    }
+  }
+
+  async function handleDesignationChange(id, designation) {
+    setSavingKey(`${id}-designation`);
+    try {
+      const updated = await updateUserDesignation(id, designation);
+      setUsers((prev) => prev.map((u) => (u.id === updated.id ? { ...u, ...updated } : u)));
+      toast({ title: "Designation updated", status: "success", duration: 1600 });
+    } catch (error) {
+      toast({
+        title: error.response?.data?.message || "Failed to update designation",
+        status: "error",
+        duration: 2500,
+      });
+    } finally {
+      setSavingKey("");
     }
   }
 
@@ -70,10 +90,11 @@ export default function Users() {
       <Flex justify="space-between" align="center" mb={5} gap={3} flexWrap="wrap">
         <Box>
           <Text fontSize={{ base: "20px", md: "26px" }} fontWeight="700" color="#1B3A4B">
-            Users & Role Assignment
+            Users, Designation & Access Role
           </Text>
           <Text fontSize="sm" color="gray.600">
-            Assign any role created in Roles & Permissions. At least one admin is required.
+            Designation = job title (Professor, Registrar…). Role = system access (admin, user,
+            faculty…).
           </Text>
         </Box>
         <Flex gap={2} w={{ base: "100%", sm: "auto" }} flexWrap="wrap">
@@ -87,6 +108,18 @@ export default function Users() {
               flex={{ base: "1", sm: "unset" }}
             >
               Manage Roles
+            </Button>
+          )}
+          {hasPermission("manage_master_data") && (
+            <Button
+              as={RouterLink}
+              to="/admin/master-data"
+              size="sm"
+              variant="outline"
+              borderColor="#1B3A4B"
+              flex={{ base: "1", sm: "unset" }}
+            >
+              Designations list
             </Button>
           )}
           <Button
@@ -112,14 +145,14 @@ export default function Users() {
             No users found.
           </Text>
         ) : (
-          <Table size="sm" minW="640px">
+          <Table size="sm" minW="860px">
             <Thead bg="#f7fafc">
               <Tr>
                 <Th>Name</Th>
                 <Th>Email</Th>
-                <Th>Role</Th>
+                <Th>Designation</Th>
+                <Th>Access role</Th>
                 <Th>Joined</Th>
-                <Th>Change role</Th>
               </Tr>
             </Thead>
             <Tbody>
@@ -136,17 +169,30 @@ export default function Users() {
                       )}
                     </Td>
                     <Td>{u.email}</Td>
-                    <Td>
-                      <Badge colorScheme={u.role === "admin" ? "purple" : "gray"}>
-                        {u.role}
-                      </Badge>
+                    <Td minW="220px">
+                      <Select
+                        size="sm"
+                        placeholder="Select designation"
+                        value={u.designation || ""}
+                        isDisabled={savingKey === `${u.id}-designation`}
+                        onChange={(e) => handleDesignationChange(u.id, e.target.value)}
+                      >
+                        {designations.map((item) => (
+                          <option key={item.id} value={item.name}>
+                            {item.name}
+                          </option>
+                        ))}
+                        {u.designation &&
+                          !designations.find((d) => d.name === u.designation) && (
+                            <option value={u.designation}>{u.designation}</option>
+                          )}
+                      </Select>
                     </Td>
-                    <Td>{u.createdAt ? new Date(u.createdAt).toLocaleDateString() : "-"}</Td>
                     <Td minW="180px">
                       <Select
                         size="sm"
                         value={u.role}
-                        isDisabled={savingId === u.id || isSelf}
+                        isDisabled={savingKey === `${u.id}-role` || isSelf}
                         onChange={(e) => handleRoleChange(u.id, e.target.value)}
                       >
                         {roles.map((role) => (
@@ -159,6 +205,7 @@ export default function Users() {
                         )}
                       </Select>
                     </Td>
+                    <Td>{u.createdAt ? new Date(u.createdAt).toLocaleDateString() : "-"}</Td>
                   </Tr>
                 );
               })}

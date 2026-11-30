@@ -19,6 +19,12 @@ const userSchema = new mongoose.Schema(
       lowercase: true,
       trim: true,
     },
+    // Job title in school/college (Professor, Registrar, etc.) — separate from access role
+    designation: {
+      type: String,
+      default: "",
+      trim: true,
+    },
   },
   { timestamps: true }
 );
@@ -39,6 +45,7 @@ userSchema.methods.toSafeJSON = function toSafeJSON(permissions = []) {
     name: this.name,
     email: this.email,
     role: this.role,
+    designation: this.designation || "",
     permissions,
   };
 };

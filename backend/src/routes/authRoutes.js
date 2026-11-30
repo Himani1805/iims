@@ -86,6 +86,17 @@ router.post(
   }
 );
 
+function serializeUser(u) {
+  return {
+    id: u._id,
+    name: u.name,
+    email: u.email,
+    role: u.role,
+    designation: u.designation || "",
+    createdAt: u.createdAt,
+  };
+}
+
 router.get("/me", protect, async (req, res) => {
   return res.json({
     user: {
@@ -93,6 +104,7 @@ router.get("/me", protect, async (req, res) => {
       name: req.user.name,
       email: req.user.email,
       role: req.user.role,
+      designation: req.user.designation || "",
       permissions: req.permissions || [],
     },
   });
@@ -101,13 +113,7 @@ router.get("/me", protect, async (req, res) => {
 router.get("/users", protect, requirePermission("manage_users"), async (_req, res) => {
   const users = await User.find().select("-password").sort({ createdAt: -1 });
   return res.json({
-    users: users.map((u) => ({
-      id: u._id,
-      name: u.name,
-      email: u.email,
-      role: u.role,
-      createdAt: u.createdAt,
-    })),
+    users: users.map(serializeUser),
   });
 });
 
@@ -145,17 +151,33 @@ router.patch(
       target.role = roleName;
       await target.save();
 
-      return res.json({
-        user: {
-          id: target._id,
-          name: target.name,
-          email: target.email,
-          role: target.role,
-          createdAt: target.createdAt,
-        },
-      });
+      return res.json({ user: serializeUser(target) });
     } catch (error) {
       return res.status(500).json({ message: error.message || "Failed to update role" });
+    }
+  }
+);
+
+router.patch(
+  "/users/:id/designation",
+  protect,
+  requirePermission("manage_users"),
+  param("id").isMongoId().withMessage("Invalid user id"),
+  body("designation").isString().withMessage("Designation is required"),
+  validate,
+  async (req, res) => {
+    try {
+      const target = await User.findById(req.params.id);
+      if (!target) {
+        return res.status(404).json({ message: "User not found" });
+      }
+
+      target.designation = String(req.body.designation || "").trim();
+      await target.save();
+
+      return res.json({ user: serializeUser(target) });
+    } catch (error) {
+      return res.status(500).json({ message: error.message || "Failed to update designation" });
     }
   }
 );
