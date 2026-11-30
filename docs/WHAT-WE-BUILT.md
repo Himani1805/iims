@@ -110,7 +110,7 @@ Live backend API: `https://iims-s9ze.onrender.com`
 ## Default admin (seed)
 
 - Email: `himani@hsacademic.com`
-- Password: `admin123` (change this in production)
+- Password: `admin123` (change this after first login on the live site)
 
 ---
 

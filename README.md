@@ -153,7 +153,7 @@ App: `http://127.0.0.1:5173`
 ### Default admin
 
 - Email: `himani@hsacademic.com`
-- Password: `admin123` (change after first login in production)
+- Password: `admin123` (change this after first login on the live site)
 
 ## Main API groups
 
@@ -169,9 +169,9 @@ App: `http://127.0.0.1:5173`
 
 ## Deploy
 
-- **Vercel:** root directory `frontend`; production API in `frontend/.env.production`
+- **Vercel:** root directory `frontend`; live API URL is in `frontend/.env.production` (Vite’s file name for the deployed build)
 - **Render:** root `render.yaml` or `backend/` with `npm start`
-- Set `MONGO_URI`, `JWT_SECRET`, `CLIENT_URL`, and preferably `COOKIE_SECURE=true` in production
+- Set `MONGO_URI`, `JWT_SECRET`, `CLIENT_URL` on the host; for the live HTTPS site also set `COOKIE_SECURE=true`
 
 ## Scripts
 
@@ -201,7 +201,7 @@ Build more only if you need a clear next use case, for example:
 1. Richer dashboards (charts / weekly stats)
 2. CSV export (users, audit, records)
 3. One polished module UI (attendance calendar or timetable grid)
-4. Real SMTP + branded emails in production
+4. Real SMTP + branded emails on the live site (optional)
 5. E2E tests / CI
 
 See [docs/WHAT-WE-BUILT.md](docs/WHAT-WE-BUILT.md) for a plain-English feature list.
