@@ -7,7 +7,7 @@ const TEAL = "#2A9D8F";
 
 function StatCard({ label, value, hint }) {
   return (
-    <Box bg="white" border="1px solid #e2e8f0" borderRadius="12px" p={4}>
+    <Box bg="#f7fafc" border="1px solid #e2e8f0" borderRadius="10px" p={4}>
       <Text fontSize="xs" color="gray.500" fontWeight="600" letterSpacing="0.04em" textTransform="uppercase">
         {label}
       </Text>
@@ -26,7 +26,7 @@ function StatCard({ label, value, hint }) {
 function BarChart({ title, items, valueKey = "count", labelKey = "label" }) {
   const max = Math.max(1, ...items.map((i) => Number(i[valueKey]) || 0));
   return (
-    <Box bg="white" border="1px solid #e2e8f0" borderRadius="12px" p={4} h="100%">
+    <Box bg="#f7fafc" border="1px solid #e2e8f0" borderRadius="10px" p={4} h="100%">
       <Text fontWeight="700" color={NAVY} mb={3} fontSize="sm">
         {title}
       </Text>
@@ -104,26 +104,49 @@ export default function DashboardInsights({ total = 0, counts = {}, stats, modul
   }
 
   return (
-    <Box mb={6}>
-      <Flex justify="space-between" align="center" mb={3} gap={2} flexWrap="wrap">
-        <Text fontSize={{ base: "16px", md: "18px" }} fontWeight="700" color={NAVY}>
-          Reporting overview
-        </Text>
-        <Button size="sm" variant="outline" borderColor={NAVY} onClick={exportOverviewCsv}>
+    <Box
+      mb={6}
+      bg="white"
+      border="1px solid #cfe3f0"
+      borderRadius="14px"
+      boxShadow="sm"
+      overflow="hidden"
+    >
+      <Flex
+        justify="space-between"
+        align="center"
+        gap={2}
+        flexWrap="wrap"
+        px={{ base: 4, md: 5 }}
+        py={3}
+        borderBottom="1px solid #e2e8f0"
+        bg="#f0f7fb"
+      >
+        <Box>
+          <Text fontSize={{ base: "16px", md: "18px" }} fontWeight="700" color={NAVY}>
+            Reporting overview
+          </Text>
+          <Text fontSize="xs" color="gray.500">
+            Totals, 14-day activity, and top modules
+          </Text>
+        </Box>
+        <Button size="sm" variant="outline" borderColor={NAVY} bg="white" onClick={exportOverviewCsv}>
           Export CSV
         </Button>
       </Flex>
 
-      <SimpleGrid columns={{ base: 1, sm: 3 }} spacing={3} mb={3}>
-        <StatCard label="Total records" value={total} hint="Across modules you can view" />
-        <StatCard label="Active modules" value={activeModules} hint="Modules with at least 1 record" />
-        <StatCard label="Last 14 days" value={last14} hint="New records created" />
-      </SimpleGrid>
+      <Box px={{ base: 4, md: 5 }} py={4}>
+        <SimpleGrid columns={{ base: 1, sm: 3 }} spacing={3} mb={3}>
+          <StatCard label="Total records" value={total} hint="Across modules you can view" />
+          <StatCard label="Active modules" value={activeModules} hint="Modules with at least 1 record" />
+          <StatCard label="Last 14 days" value={last14} hint="New records created" />
+        </SimpleGrid>
 
-      <SimpleGrid columns={{ base: 1, md: 2 }} spacing={3}>
-        <BarChart title="Records per day (14 days)" items={dayItems} />
-        <BarChart title="Top modules" items={moduleItems} />
-      </SimpleGrid>
+        <SimpleGrid columns={{ base: 1, md: 2 }} spacing={3}>
+          <BarChart title="Records per day (14 days)" items={dayItems} />
+          <BarChart title="Top modules" items={moduleItems} />
+        </SimpleGrid>
+      </Box>
     </Box>
   );
 }
