@@ -4,11 +4,14 @@ import ProtectedRoute from "../Components/ProtectedRoute";
 import Error from "../Pages/Error";
 import Home from "../Pages/Home";
 import Login from "../Pages/Login";
+import Profile from "../Pages/Profile";
 import Redirect from "../Pages/Redirect";
 import Signup from "../Pages/Signup";
 import AdminDashboard from "../Pages/admin/AdminDashboard";
+import AuditLogs from "../Pages/admin/AuditLogs";
 import MasterDataAdmin from "../Pages/admin/MasterDataAdmin";
 import Roles from "../Pages/admin/Roles";
+import Settings from "../Pages/admin/Settings";
 import Users from "../Pages/admin/Users";
 import UserDashboard from "../Pages/user/UserDashboard";
 
@@ -18,6 +21,15 @@ export default function Router() {
       <Route path="/" element={<Home />} />
       <Route path="/login" element={<Login />} />
       <Route path="/signup" element={<Signup />} />
+
+      <Route
+        path="/profile"
+        element={
+          <ProtectedRoute>
+            <Profile />
+          </ProtectedRoute>
+        }
+      />
 
       <Route
         path="/admin/dashboard"
@@ -48,6 +60,22 @@ export default function Router() {
         element={
           <ProtectedRoute permission="manage_master_data">
             <MasterDataAdmin />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/admin/audit-logs"
+        element={
+          <ProtectedRoute permission="access_admin_panel">
+            <AuditLogs />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/admin/settings"
+        element={
+          <ProtectedRoute permission="access_admin_panel">
+            <Settings />
           </ProtectedRoute>
         }
       />

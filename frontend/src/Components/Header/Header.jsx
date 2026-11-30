@@ -1,7 +1,13 @@
-import { HamburgerIcon } from "@chakra-ui/icons";
+import {
+  ChevronDownIcon,
+  HamburgerIcon,
+  LockIcon,
+  SettingsIcon,
+} from "@chakra-ui/icons";
 import {
   Box,
   Button,
+  Divider,
   Drawer,
   DrawerBody,
   DrawerCloseButton,
@@ -11,6 +17,12 @@ import {
   Flex,
   IconButton,
   Image,
+  Menu,
+  MenuButton,
+  MenuDivider,
+  MenuGroup,
+  MenuItem,
+  MenuList,
   Text,
   useDisclosure,
 } from "@chakra-ui/react";
@@ -18,10 +30,22 @@ import React from "react";
 import { Link as RouterLink, useNavigate } from "react-router-dom";
 import { useAuth } from "../../context/AuthContext";
 
+function roleLabel(user) {
+  if (user?.designation) return user.designation;
+  if (user?.role === "admin") return "Admin";
+  return user?.role || "User";
+}
+
 export default function Header() {
   const { user, isAuthenticated, hasPermission, homePath, logout } = useAuth();
   const navigate = useNavigate();
   const { isOpen, onOpen, onClose } = useDisclosure();
+
+  const showAdminSection =
+    hasPermission("manage_users") ||
+    hasPermission("manage_master_data") ||
+    hasPermission("manage_roles") ||
+    hasPermission("access_admin_panel");
 
   function handleLogout() {
     onClose();
@@ -101,7 +125,7 @@ export default function Header() {
           HS Academic Portal
         </Box>
 
-        {/* Desktop actions */}
+        {/* Desktop: profile dropdown */}
         <Flex
           display={{ base: "none", md: "flex" }}
           alignItems="center"
@@ -113,54 +137,179 @@ export default function Header() {
           minH="70px"
         >
           {isAuthenticated ? (
-            <>
-              <Image
-                src="/images/hs-logo.jpg"
-                width="36px"
-                height="36px"
-                borderRadius="full"
-                objectFit="cover"
-                alt="Profile"
-              />
-              <Box maxW="160px">
-                <Text fontSize="15px" lineHeight="1.2" fontWeight="600" noOfLines={1}>
-                  {user?.name || "User"}
-                </Text>
-                <Text fontSize="12px" color="gray.600" noOfLines={1}>
-                  {user?.designation
-                    ? `${user.designation} · ${user?.role || "user"}`
-                    : user?.role || "user"}
-                </Text>
-              </Box>
-              {hasPermission("access_admin_panel") && (
-                <Button as={RouterLink} to="/admin/dashboard" size="sm" variant="ghost">
-                  Admin
-                </Button>
-              )}
-              {hasPermission("access_user_workspace") && (
-                <Button as={RouterLink} to="/user/dashboard" size="sm" variant="ghost">
-                  Workspace
-                </Button>
-              )}
-              {hasPermission("manage_users") && (
-                <Button as={RouterLink} to="/admin/users" size="sm" variant="ghost">
-                  Users
-                </Button>
-              )}
-              {hasPermission("manage_roles") && (
-                <Button as={RouterLink} to="/admin/roles" size="sm" variant="ghost">
-                  Roles
-                </Button>
-              )}
-              {hasPermission("manage_master_data") && (
-                <Button as={RouterLink} to="/admin/master-data" size="sm" variant="ghost">
-                  Master Data
-                </Button>
-              )}
-              <Button size="sm" variant="outline" onClick={handleLogout}>
-                Logout
-              </Button>
-            </>
+            <Menu placement="bottom-end" isLazy>
+              <MenuButton
+                as={Button}
+                variant="ghost"
+                px={2}
+                py={1}
+                h="auto"
+                minH="56px"
+                borderRadius="10px"
+                _hover={{ bg: "#f0f7fb" }}
+                _active={{ bg: "#e7f2f8" }}
+                rightIcon={<ChevronDownIcon />}
+              >
+                <Flex align="center" gap={3}>
+                  <Image
+                    src="/images/hs-logo.jpg"
+                    width="36px"
+                    height="36px"
+                    borderRadius="full"
+                    objectFit="cover"
+                    alt="Profile"
+                  />
+                  <Box textAlign="left" maxW="170px">
+                    <Text fontSize="15px" lineHeight="1.2" fontWeight="700" noOfLines={1} color="#1B3A4B">
+                      {user?.name || "User"}
+                    </Text>
+                    <Text fontSize="12px" color="gray.500" noOfLines={1}>
+                      {roleLabel(user)}
+                    </Text>
+                  </Box>
+                </Flex>
+              </MenuButton>
+
+              <MenuList
+                minW="260px"
+                py={2}
+                borderRadius="12px"
+                border="1px solid #e2e8f0"
+                boxShadow="lg"
+                zIndex={1400}
+              >
+                <Box px={4} pt={2} pb={3}>
+                  <Text fontWeight="700" color="#1A202C" noOfLines={1}>
+                    {user?.name || "User"}
+                  </Text>
+                  <Text fontSize="13px" color="gray.500" noOfLines={1}>
+                    {roleLabel(user)}
+                  </Text>
+                  <Text fontSize="13px" color="gray.500" noOfLines={1}>
+                    {user?.email || ""}
+                  </Text>
+                </Box>
+
+                <MenuDivider my={0} />
+
+                <MenuItem
+                  as={RouterLink}
+                  to="/profile"
+                  icon={<Box as="span" fontSize="14px">👤</Box>}
+                  py={2.5}
+                  px={4}
+                  color="#2D3748"
+                  _hover={{ bg: "#f7fafc" }}
+                >
+                  Profile
+                </MenuItem>
+
+                {showAdminSection && (
+                  <>
+                    <MenuDivider my={0} />
+                    <MenuGroup
+                      title="ADMINISTRATION"
+                      color="#718096"
+                      fontSize="11px"
+                      fontWeight="700"
+                      letterSpacing="0.04em"
+                      ml={1}
+                    >
+                      {hasPermission("manage_users") && (
+                        <MenuItem
+                          as={RouterLink}
+                          to="/admin/users"
+                          icon={<Box as="span">👥</Box>}
+                          py={2.5}
+                          px={4}
+                          color="#2D3748"
+                        >
+                          User Management
+                        </MenuItem>
+                      )}
+                      {hasPermission("manage_roles") && (
+                        <MenuItem
+                          as={RouterLink}
+                          to="/admin/roles"
+                          icon={<LockIcon boxSize={3.5} />}
+                          py={2.5}
+                          px={4}
+                          color="#2D3748"
+                        >
+                          Roles & Permissions
+                        </MenuItem>
+                      )}
+                      {hasPermission("manage_master_data") && (
+                        <MenuItem
+                          as={RouterLink}
+                          to="/admin/master-data"
+                          icon={<Box as="span">🗂️</Box>}
+                          py={2.5}
+                          px={4}
+                          color="#2D3748"
+                        >
+                          Master
+                        </MenuItem>
+                      )}
+                      {hasPermission("access_admin_panel") && (
+                        <MenuItem
+                          as={RouterLink}
+                          to="/admin/audit-logs"
+                          icon={<Box as="span">📄</Box>}
+                          py={2.5}
+                          px={4}
+                          color="#2D3748"
+                        >
+                          Audit Logs
+                        </MenuItem>
+                      )}
+                      {hasPermission("access_admin_panel") && (
+                        <MenuItem
+                          as={RouterLink}
+                          to="/admin/settings"
+                          icon={<SettingsIcon boxSize={3.5} />}
+                          py={2.5}
+                          px={4}
+                          color="#2D3748"
+                        >
+                          Settings
+                        </MenuItem>
+                      )}
+                    </MenuGroup>
+                  </>
+                )}
+
+                {(hasPermission("access_admin_panel") ||
+                  hasPermission("access_user_workspace")) && (
+                  <>
+                    <MenuDivider my={0} />
+                    {hasPermission("access_admin_panel") && (
+                      <MenuItem as={RouterLink} to="/admin/dashboard" py={2.5} px={4}>
+                        Admin Dashboard
+                      </MenuItem>
+                    )}
+                    {hasPermission("access_user_workspace") && (
+                      <MenuItem as={RouterLink} to="/user/dashboard" py={2.5} px={4}>
+                        User Workspace
+                      </MenuItem>
+                    )}
+                  </>
+                )}
+
+                <MenuDivider my={0} />
+                <MenuItem
+                  onClick={handleLogout}
+                  py={2.5}
+                  px={4}
+                  color="#E53E3E"
+                  fontWeight="600"
+                  icon={<Box as="span">⏻</Box>}
+                  _hover={{ bg: "#FFF5F5" }}
+                >
+                  Logout
+                </MenuItem>
+              </MenuList>
+            </Menu>
           ) : (
             <Flex gap={2}>
               <Button as={RouterLink} to="/login" size="sm" variant="ghost">
@@ -180,7 +329,7 @@ export default function Header() {
           )}
         </Flex>
 
-        {/* Mobile menu */}
+        {/* Mobile hamburger */}
         <IconButton
           display={{ base: "inline-flex", md: "none" }}
           aria-label="Open menu"
@@ -196,47 +345,100 @@ export default function Header() {
         <DrawerOverlay />
         <DrawerContent>
           <DrawerCloseButton />
-          <DrawerHeader borderBottomWidth="1px" color="#1B3A4B">
-            {isAuthenticated ? user?.name || "Account" : "Menu"}
+          <DrawerHeader borderBottomWidth="1px" color="#1B3A4B" pb={3}>
+            {isAuthenticated ? (
+              <Box pr={6}>
+                <Text fontWeight="700">{user?.name || "Account"}</Text>
+                <Text fontSize="13px" color="gray.500" fontWeight="400">
+                  {roleLabel(user)}
+                </Text>
+                <Text fontSize="13px" color="gray.500" fontWeight="400">
+                  {user?.email}
+                </Text>
+              </Box>
+            ) : (
+              "Menu"
+            )}
           </DrawerHeader>
           <DrawerBody>
-            <Flex direction="column" gap={3} pt={2}>
+            <Flex direction="column" gap={1} pt={2}>
               {isAuthenticated ? (
                 <>
-                  <Text fontSize="sm" color="gray.600">
-                    {user?.designation ? `Designation: ${user.designation}` : null}
-                    {user?.designation ? " · " : ""}
-                    Access role: {user?.role || "user"}
-                  </Text>
+                  <Button variant="ghost" justifyContent="flex-start" onClick={() => go("/profile")}>
+                    Profile
+                  </Button>
+
+                  {showAdminSection && (
+                    <>
+                      <Divider my={2} />
+                      <Text fontSize="11px" fontWeight="700" color="gray.500" letterSpacing="0.04em" px={2}>
+                        ADMINISTRATION
+                      </Text>
+                      {hasPermission("manage_users") && (
+                        <Button variant="ghost" justifyContent="flex-start" onClick={() => go("/admin/users")}>
+                          User Management
+                        </Button>
+                      )}
+                      {hasPermission("manage_roles") && (
+                        <Button variant="ghost" justifyContent="flex-start" onClick={() => go("/admin/roles")}>
+                          Roles & Permissions
+                        </Button>
+                      )}
+                      {hasPermission("manage_master_data") && (
+                        <Button
+                          variant="ghost"
+                          justifyContent="flex-start"
+                          onClick={() => go("/admin/master-data")}
+                        >
+                          Master
+                        </Button>
+                      )}
+                      {hasPermission("access_admin_panel") && (
+                        <Button
+                          variant="ghost"
+                          justifyContent="flex-start"
+                          onClick={() => go("/admin/audit-logs")}
+                        >
+                          Audit Logs
+                        </Button>
+                      )}
+                      {hasPermission("access_admin_panel") && (
+                        <Button
+                          variant="ghost"
+                          justifyContent="flex-start"
+                          onClick={() => go("/admin/settings")}
+                        >
+                          Settings
+                        </Button>
+                      )}
+                    </>
+                  )}
+
+                  <Divider my={2} />
                   {hasPermission("access_admin_panel") && (
-                    <Button variant="outline" onClick={() => go("/admin/dashboard")}>
+                    <Button
+                      variant="ghost"
+                      justifyContent="flex-start"
+                      onClick={() => go("/admin/dashboard")}
+                    >
                       Admin Dashboard
                     </Button>
                   )}
                   {hasPermission("access_user_workspace") && (
-                    <Button variant="outline" onClick={() => go("/user/dashboard")}>
+                    <Button
+                      variant="ghost"
+                      justifyContent="flex-start"
+                      onClick={() => go("/user/dashboard")}
+                    >
                       User Workspace
                     </Button>
                   )}
-                  {hasPermission("manage_users") && (
-                    <Button variant="outline" onClick={() => go("/admin/users")}>
-                      Users
-                    </Button>
-                  )}
-                  {hasPermission("manage_roles") && (
-                    <Button variant="outline" onClick={() => go("/admin/roles")}>
-                      Roles & Permissions
-                    </Button>
-                  )}
-                  {hasPermission("manage_master_data") && (
-                    <Button variant="outline" onClick={() => go("/admin/master-data")}>
-                      Master Data
-                    </Button>
-                  )}
+
+                  <Divider my={2} />
                   <Button
-                    bg="#1B3A4B"
-                    color="white"
-                    _hover={{ bg: "#14303e" }}
+                    variant="ghost"
+                    justifyContent="flex-start"
+                    color="#E53E3E"
                     onClick={handleLogout}
                   >
                     Logout
@@ -247,12 +449,7 @@ export default function Header() {
                   <Button variant="outline" onClick={() => go("/login")}>
                     Login
                   </Button>
-                  <Button
-                    bg="#1B3A4B"
-                    color="white"
-                    _hover={{ bg: "#14303e" }}
-                    onClick={() => go("/signup")}
-                  >
+                  <Button bg="#1B3A4B" color="white" _hover={{ bg: "#14303e" }} onClick={() => go("/signup")}>
                     Sign Up
                   </Button>
                 </>
