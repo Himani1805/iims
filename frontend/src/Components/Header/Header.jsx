@@ -182,147 +182,156 @@ export default function Header() {
         <Flex
           display={{ base: "none", md: "flex" }}
           alignItems="center"
-          gap="10px"
-          px="12px"
-          borderLeft={`3px double ${TEAL}`}
-          borderLeftRadius="20px"
+          gap={2}
           flexShrink={0}
           minH="70px"
         >
-          {isAuthenticated ? (
-            <>
-            <NotificationBell />
-            <Menu placement="bottom-end" isLazy>
-              <MenuButton
-                as={Button}
-                variant="ghost"
-                px={2}
-                py={1}
-                h="auto"
-                minH="56px"
-                borderRadius="10px"
-                _hover={{ bg: HOVER }}
-                _active={{ bg: "#e7f2f8" }}
-                rightIcon={<ChevronDownIcon color={NAVY} />}
-              >
-                <Flex align="center" gap={3}>
-                  <Image
-                    src="/images/hs-logo.jpg"
-                    width="36px"
-                    height="36px"
-                    borderRadius="full"
-                    objectFit="cover"
-                    alt="Profile"
-                    border={`2px solid ${TEAL}`}
-                  />
-                  <Box textAlign="left" maxW="170px">
-                    <Text fontSize="15px" lineHeight="1.2" fontWeight="700" noOfLines={1} color={NAVY}>
+          {isAuthenticated && (
+            <Box pr={1}>
+              <NotificationBell />
+            </Box>
+          )}
+
+          <Flex
+            alignItems="center"
+            gap="10px"
+            px="12px"
+            borderLeft={`3px double ${TEAL}`}
+            borderLeftRadius="20px"
+            minH="70px"
+          >
+            {isAuthenticated ? (
+              <Menu placement="bottom-end" isLazy>
+                <MenuButton
+                  as={Button}
+                  variant="ghost"
+                  px={2}
+                  py={1}
+                  h="auto"
+                  minH="56px"
+                  borderRadius="10px"
+                  _hover={{ bg: HOVER }}
+                  _active={{ bg: "#e7f2f8" }}
+                  rightIcon={<ChevronDownIcon color={NAVY} />}
+                >
+                  <Flex align="center" gap={3}>
+                    <Image
+                      src="/images/hs-logo.jpg"
+                      width="36px"
+                      height="36px"
+                      borderRadius="full"
+                      objectFit="cover"
+                      alt="Profile"
+                      border={`2px solid ${TEAL}`}
+                    />
+                    <Box textAlign="left" maxW="170px">
+                      <Text fontSize="15px" lineHeight="1.2" fontWeight="700" noOfLines={1} color={NAVY}>
+                        {user?.name || "User"}
+                      </Text>
+                      <Text fontSize="12px" color="gray.500" noOfLines={1}>
+                        {roleLabel(user)}
+                      </Text>
+                    </Box>
+                  </Flex>
+                </MenuButton>
+
+                <MenuList
+                  minW="270px"
+                  py={2}
+                  borderRadius="12px"
+                  border="1px solid #e2e8f0"
+                  boxShadow="0 10px 30px rgba(27, 58, 75, 0.12)"
+                  zIndex={1400}
+                >
+                  <Box px={4} pt={2} pb={3}>
+                    <Text fontWeight="700" color={NAVY} noOfLines={1}>
                       {user?.name || "User"}
                     </Text>
-                    <Text fontSize="12px" color="gray.500" noOfLines={1}>
+                    <Text fontSize="13px" color="gray.500" noOfLines={1}>
                       {roleLabel(user)}
                     </Text>
+                    <Text fontSize="13px" color="gray.500" noOfLines={1}>
+                      {user?.email || ""}
+                    </Text>
                   </Box>
-                </Flex>
-              </MenuButton>
 
-              <MenuList
-                minW="270px"
-                py={2}
-                borderRadius="12px"
-                border="1px solid #e2e8f0"
-                boxShadow="0 10px 30px rgba(27, 58, 75, 0.12)"
-                zIndex={1400}
-              >
-                <Box px={4} pt={2} pb={3}>
-                  <Text fontWeight="700" color={NAVY} noOfLines={1}>
-                    {user?.name || "User"}
-                  </Text>
-                  <Text fontSize="13px" color="gray.500" noOfLines={1}>
-                    {roleLabel(user)}
-                  </Text>
-                  <Text fontSize="13px" color="gray.500" noOfLines={1}>
-                    {user?.email || ""}
-                  </Text>
-                </Box>
+                  <MenuDivider my={0} borderColor="#edf2f7" />
 
-                <MenuDivider my={0} borderColor="#edf2f7" />
+                  <NavRow icon={<IconProfile />} label="Profile" to="/profile" />
 
-                <NavRow icon={<IconProfile />} label="Profile" to="/profile" />
+                  {showAdminSection && (
+                    <>
+                      <MenuDivider my={0} borderColor="#edf2f7" />
+                      <MenuGroup
+                        title="ADMINISTRATION"
+                        color="#718096"
+                        fontSize="11px"
+                        fontWeight="700"
+                        letterSpacing="0.06em"
+                        ml={1}
+                      >
+                        {hasPermission("manage_users") && (
+                          <NavRow icon={<IconUsers />} label="User Management" to="/admin/users" />
+                        )}
+                        {hasPermission("manage_roles") && (
+                          <NavRow icon={<IconLock />} label="Roles & Permissions" to="/admin/roles" />
+                        )}
+                        {hasPermission("manage_master_data") && (
+                          <NavRow icon={<IconFolder />} label="Master" to="/admin/master-data" />
+                        )}
+                        {hasPermission("view_audit_logs") && (
+                          <NavRow icon={<IconDoc />} label="Audit Logs" to="/admin/audit-logs" />
+                        )}
+                        {hasPermission("access_admin_panel") && (
+                          <NavRow icon={<IconGear />} label="Settings" to="/admin/settings" />
+                        )}
+                      </MenuGroup>
+                    </>
+                  )}
 
-                {showAdminSection && (
-                  <>
-                    <MenuDivider my={0} borderColor="#edf2f7" />
-                    <MenuGroup
-                      title="ADMINISTRATION"
-                      color="#718096"
-                      fontSize="11px"
-                      fontWeight="700"
-                      letterSpacing="0.06em"
-                      ml={1}
-                    >
-                      {hasPermission("manage_users") && (
-                        <NavRow icon={<IconUsers />} label="User Management" to="/admin/users" />
-                      )}
-                      {hasPermission("manage_roles") && (
-                        <NavRow icon={<IconLock />} label="Roles & Permissions" to="/admin/roles" />
-                      )}
-                      {hasPermission("manage_master_data") && (
-                        <NavRow icon={<IconFolder />} label="Master" to="/admin/master-data" />
-                      )}
-                      {hasPermission("view_audit_logs") && (
-                        <NavRow icon={<IconDoc />} label="Audit Logs" to="/admin/audit-logs" />
-                      )}
+                  {(hasPermission("access_admin_panel") ||
+                    hasPermission("access_user_workspace")) && (
+                    <>
+                      <MenuDivider my={0} borderColor="#edf2f7" />
                       {hasPermission("access_admin_panel") && (
-                        <NavRow icon={<IconGear />} label="Settings" to="/admin/settings" />
+                        <NavRow
+                          icon={<IconDashboard />}
+                          label="Admin Dashboard"
+                          to="/admin/dashboard"
+                        />
                       )}
-                    </MenuGroup>
-                  </>
-                )}
+                      {hasPermission("access_user_workspace") && (
+                        <NavRow
+                          icon={<IconWorkspace />}
+                          label="User Workspace"
+                          to="/user/dashboard"
+                        />
+                      )}
+                    </>
+                  )}
 
-                {(hasPermission("access_admin_panel") ||
-                  hasPermission("access_user_workspace")) && (
-                  <>
-                    <MenuDivider my={0} borderColor="#edf2f7" />
-                    {hasPermission("access_admin_panel") && (
-                      <NavRow
-                        icon={<IconDashboard />}
-                        label="Admin Dashboard"
-                        to="/admin/dashboard"
-                      />
-                    )}
-                    {hasPermission("access_user_workspace") && (
-                      <NavRow
-                        icon={<IconWorkspace />}
-                        label="User Workspace"
-                        to="/user/dashboard"
-                      />
-                    )}
-                  </>
-                )}
-
-                <MenuDivider my={0} borderColor="#edf2f7" />
-                <NavRow icon={<IconLogout />} label="Logout" onClick={handleLogout} danger />
-              </MenuList>
-            </Menu>
-            </>
-          ) : (
-            <Flex gap={2}>
-              <Button as={RouterLink} to="/login" size="sm" variant="ghost" color={NAVY}>
-                Login
-              </Button>
-              <Button
-                as={RouterLink}
-                to="/signup"
-                size="sm"
-                bg={NAVY}
-                color="white"
-                _hover={{ bg: "#14303e" }}
-              >
-                Sign Up
-              </Button>
-            </Flex>
-          )}
+                  <MenuDivider my={0} borderColor="#edf2f7" />
+                  <NavRow icon={<IconLogout />} label="Logout" onClick={handleLogout} danger />
+                </MenuList>
+              </Menu>
+            ) : (
+              <Flex gap={2}>
+                <Button as={RouterLink} to="/login" size="sm" variant="ghost" color={NAVY}>
+                  Login
+                </Button>
+                <Button
+                  as={RouterLink}
+                  to="/signup"
+                  size="sm"
+                  bg={NAVY}
+                  color="white"
+                  _hover={{ bg: "#14303e" }}
+                >
+                  Sign Up
+                </Button>
+              </Flex>
+            )}
+          </Flex>
         </Flex>
 
         <Flex display={{ base: "inline-flex", md: "none" }} align="center" gap={1} flexShrink={0}>
