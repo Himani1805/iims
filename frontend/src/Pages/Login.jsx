@@ -11,10 +11,10 @@ import {
 } from "@chakra-ui/react";
 import React, { useState } from "react";
 import { Link as RouterLink, Navigate, useLocation, useNavigate } from "react-router-dom";
-import { useAuth } from "../context/AuthContext";
+import { homePathFor, useAuth } from "../context/AuthContext";
 
 export default function Login() {
-  const { login, isAuthenticated, isAdmin } = useAuth();
+  const { login, isAuthenticated, homePath } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
   const toast = useToast();
@@ -22,7 +22,7 @@ export default function Login() {
   const [submitting, setSubmitting] = useState(false);
 
   if (isAuthenticated) {
-    return <Navigate to={isAdmin ? "/admin/dashboard" : "/user/dashboard"} replace />;
+    return <Navigate to={homePath} replace />;
   }
 
   async function handleSubmit(e) {
@@ -31,9 +31,7 @@ export default function Login() {
     try {
       const user = await login(form.email.trim(), form.password);
       toast({ title: "Login successful", status: "success", duration: 1800 });
-      const redirect =
-        location.state?.from ||
-        (user.role === "admin" ? "/admin/dashboard" : "/user/dashboard");
+      const redirect = location.state?.from || homePathFor(user);
       navigate(redirect, { replace: true });
     } catch (error) {
       toast({

@@ -1,7 +1,7 @@
 import express from "express";
 import { body, param } from "express-validator";
 import { MasterData } from "../models/MasterData.js";
-import { adminOnly, protect } from "../middleware/auth.js";
+import { protect, requirePermission } from "../middleware/auth.js";
 import { validate } from "../middleware/validate.js";
 
 const router = express.Router();
@@ -43,7 +43,7 @@ router.get("/", protect, async (req, res) => {
 router.post(
   "/",
   protect,
-  adminOnly,
+  requirePermission("manage_master_data"),
   body("type").isIn(TYPES).withMessage("Invalid master data type"),
   body("name").trim().notEmpty().withMessage("Name is required"),
   validate,
@@ -69,7 +69,7 @@ router.post(
 router.put(
   "/:id",
   protect,
-  adminOnly,
+  requirePermission("manage_master_data"),
   param("id").isMongoId().withMessage("Invalid id"),
   body("name").optional().trim().notEmpty().withMessage("Name cannot be empty"),
   validate,
@@ -103,7 +103,7 @@ router.put(
 router.delete(
   "/:id",
   protect,
-  adminOnly,
+  requirePermission("manage_master_data"),
   param("id").isMongoId().withMessage("Invalid id"),
   validate,
   async (req, res) => {

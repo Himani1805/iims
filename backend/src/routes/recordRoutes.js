@@ -1,20 +1,27 @@
 import express from "express";
 import { body, param, query } from "express-validator";
 import { Record } from "../models/Record.js";
-import { protect } from "../middleware/auth.js";
+import { protect, requirePermission } from "../middleware/auth.js";
 import { validate } from "../middleware/validate.js";
+import { hasPermission } from "../services/rbac.js";
 
 const router = express.Router();
 
 router.use(protect);
 
-function canManageRecord(user, record) {
-  if (!user || !record) return false;
-  if (user.role === "admin") return true;
+function canEditRecord(permissions, user, record) {
+  if (hasPermission(permissions, "edit_all_records")) return true;
+  if (!hasPermission(permissions, "edit_own_records")) return false;
   return String(record.createdBy) === String(user._id);
 }
 
-function serializeRecord(item, user) {
+function canDeleteRecord(permissions, user, record) {
+  if (hasPermission(permissions, "delete_all_records")) return true;
+  if (!hasPermission(permissions, "delete_own_records")) return false;
+  return String(record.createdBy) === String(user._id);
+}
+
+function serializeRecord(item, user, permissions) {
   const createdBy = item.createdBy ? String(item.createdBy) : null;
   return {
     id: item._id,
@@ -22,7 +29,8 @@ function serializeRecord(item, user) {
     createdAt: item.createdAt,
     updatedAt: item.updatedAt,
     createdBy,
-    canEdit: user?.role === "admin" || (createdBy && createdBy === String(user?._id)),
+    canEdit: canEditRecord(permissions, user, item),
+    canDelete: canDeleteRecord(permissions, user, item),
     ...item.data,
   };
 }
@@ -41,12 +49,13 @@ router.get("/", async (req, res) => {
     return res.json({
       total,
       role: req.user.role,
+      permissions: req.permissions || [],
       counts: grouped.reduce((acc, row) => {
         acc[row._id] = row.count;
         return acc;
       }, {}),
       recent: recent.map((item) => ({
-        ...serializeRecord(item, req.user),
+        ...serializeRecord(item, req.user, req.permissions || []),
         summary:
           item.data?.Title ||
           item.data?.Faculty ||
@@ -79,7 +88,7 @@ router.get(
       const mineOnly = req.query.mine === "true" || req.query.mine === "1";
       const filter = { moduleKey: req.params.moduleKey };
 
-      if (mineOnly && req.user.role !== "admin") {
+      if (mineOnly) {
         filter.createdBy = req.user._id;
       }
 
@@ -114,7 +123,10 @@ router.get(
         limit,
         pages: Math.max(1, Math.ceil(total / limit)),
         role: req.user.role,
-        records: records.map((item) => serializeRecord(item, req.user)),
+        permissions: req.permissions || [],
+        records: records.map((item) =>
+          serializeRecord(item, req.user, req.permissions || [])
+        ),
       });
     } catch (error) {
       return res.status(500).json({ message: error.message || "Failed to load records" });
@@ -124,6 +136,7 @@ router.get(
 
 router.post(
   "/:moduleKey",
+  requirePermission("create_records"),
   param("moduleKey").trim().notEmpty().withMessage("moduleKey is required"),
   body().custom((value) => {
     if (!value || typeof value !== "object" || Array.isArray(value)) {
@@ -142,6 +155,7 @@ router.post(
       delete data.updatedAt;
       delete data.createdBy;
       delete data.canEdit;
+      delete data.canDelete;
 
       if (!Object.keys(data).length) {
         return res.status(400).json({ message: "Record data is required" });
@@ -154,7 +168,7 @@ router.post(
       });
 
       return res.status(201).json({
-        record: serializeRecord(record.toObject(), req.user),
+        record: serializeRecord(record.toObject(), req.user, req.permissions || []),
       });
     } catch (error) {
       return res.status(500).json({ message: error.message || "Failed to save record" });
@@ -178,8 +192,8 @@ router.put(
         return res.status(404).json({ message: "Record not found" });
       }
 
-      if (!canManageRecord(req.user, existing)) {
-        return res.status(403).json({ message: "You can only edit your own records" });
+      if (!canEditRecord(req.permissions || [], req.user, existing)) {
+        return res.status(403).json({ message: "You cannot edit this record" });
       }
 
       const data = { ...(req.body || {}) };
@@ -190,12 +204,13 @@ router.put(
       delete data.updatedAt;
       delete data.createdBy;
       delete data.canEdit;
+      delete data.canDelete;
 
       existing.data = data;
       await existing.save();
 
       return res.json({
-        record: serializeRecord(existing.toObject(), req.user),
+        record: serializeRecord(existing.toObject(), req.user, req.permissions || []),
       });
     } catch (error) {
       return res.status(500).json({ message: error.message || "Failed to update record" });
@@ -219,8 +234,8 @@ router.delete(
         return res.status(404).json({ message: "Record not found" });
       }
 
-      if (!canManageRecord(req.user, existing)) {
-        return res.status(403).json({ message: "You can only delete your own records" });
+      if (!canDeleteRecord(req.permissions || [], req.user, existing)) {
+        return res.status(403).json({ message: "You cannot delete this record" });
       }
 
       await existing.deleteOne();

@@ -4,7 +4,7 @@ import { Link as RouterLink } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 
 export default function Home() {
-  const { isAuthenticated, isAdmin, user } = useAuth();
+  const { isAuthenticated, isAdmin, user, homePath, hasPermission } = useAuth();
 
   return (
     <Flex
@@ -41,21 +41,39 @@ export default function Home() {
         </Flex>
       )}
 
-      {isAuthenticated && isAdmin && (
-        <Button as={RouterLink} to="/admin/dashboard" bg="#1B3A4B" color="white">
-          Open Admin Panel
-        </Button>
-      )}
-
-      {isAuthenticated && !isAdmin && (
-        <Box maxW="480px">
+      {isAuthenticated && (
+        <Box maxW="520px">
           <Text color="gray.600" mb={3} fontSize="sm">
-            You have user access: view academic modules, add records, and manage only your own
-            entries. Admin tools (Users / Master Data) stay admin-only.
+            Role: <b>{user?.role}</b>
+            {hasPermission("manage_roles")
+              ? " — you can create roles and assign permissions."
+              : " — access is controlled by your assigned permissions."}
           </Text>
-          <Button as={RouterLink} to="/user/dashboard" bg="#1B3A4B" color="white">
-            Open User Workspace
-          </Button>
+          <Flex gap={3} direction={{ base: "column", sm: "row" }} justify="center">
+            {hasPermission("access_admin_panel") && (
+              <Button as={RouterLink} to="/admin/dashboard" bg="#1B3A4B" color="white">
+                Open Admin Panel
+              </Button>
+            )}
+            {hasPermission("access_user_workspace") && (
+              <Button
+                as={RouterLink}
+                to="/user/dashboard"
+                variant={isAdmin ? "outline" : "solid"}
+                borderColor="#1B3A4B"
+                bg={isAdmin ? "transparent" : "#1B3A4B"}
+                color={isAdmin ? "#1B3A4B" : "white"}
+              >
+                Open User Workspace
+              </Button>
+            )}
+            {!hasPermission("access_admin_panel") &&
+              !hasPermission("access_user_workspace") && (
+                <Button as={RouterLink} to={homePath} bg="#1B3A4B" color="white">
+                  Continue
+                </Button>
+              )}
+          </Flex>
         </Box>
       )}
     </Flex>

@@ -11,10 +11,10 @@ import {
 } from "@chakra-ui/react";
 import React, { useState } from "react";
 import { Link as RouterLink, Navigate, useNavigate } from "react-router-dom";
-import { useAuth } from "../context/AuthContext";
+import { homePathFor, useAuth } from "../context/AuthContext";
 
 export default function Signup() {
-  const { signup, isAuthenticated, isAdmin } = useAuth();
+  const { signup, isAuthenticated, homePath } = useAuth();
   const navigate = useNavigate();
   const toast = useToast();
   const [form, setForm] = useState({
@@ -26,7 +26,7 @@ export default function Signup() {
   const [submitting, setSubmitting] = useState(false);
 
   if (isAuthenticated) {
-    return <Navigate to={isAdmin ? "/admin/dashboard" : "/user/dashboard"} replace />;
+    return <Navigate to={homePath} replace />;
   }
 
   async function handleSubmit(e) {
@@ -39,9 +39,7 @@ export default function Signup() {
     try {
       const user = await signup(form.name.trim(), form.email.trim(), form.password);
       toast({ title: "Account created", status: "success", duration: 1800 });
-      navigate(user.role === "admin" ? "/admin/dashboard" : "/user/dashboard", {
-        replace: true,
-      });
+      navigate(homePathFor(user), { replace: true });
     } catch (error) {
       toast({
         title: error.response?.data?.message || "Signup failed",

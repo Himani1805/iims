@@ -1,9 +1,11 @@
 import express from "express";
 import { body, param } from "express-validator";
 import { User } from "../models/User.js";
-import { adminOnly, protect, signToken } from "../middleware/auth.js";
+import { Role } from "../models/Role.js";
+import { protect, requirePermission, signToken } from "../middleware/auth.js";
 import { authLimiter } from "../middleware/rateLimit.js";
 import { validate } from "../middleware/validate.js";
+import { getPermissionsForRole } from "../services/rbac.js";
 
 const router = express.Router();
 
@@ -15,6 +17,11 @@ const passwordRule = body("password")
   .withMessage("Password must include a letter")
   .matches(/[0-9]/)
   .withMessage("Password must include a number");
+
+async function buildAuthUser(user) {
+  const permissions = await getPermissionsForRole(user.role);
+  return user.toSafeJSON(permissions);
+}
 
 router.post(
   "/signup",
@@ -45,7 +52,7 @@ router.post(
       const token = signToken(user);
       return res.status(201).json({
         token,
-        user: user.toSafeJSON(),
+        user: await buildAuthUser(user),
       });
     } catch (error) {
       return res.status(500).json({ message: error.message || "Signup failed" });
@@ -71,7 +78,7 @@ router.post(
       const token = signToken(user);
       return res.json({
         token,
-        user: user.toSafeJSON(),
+        user: await buildAuthUser(user),
       });
     } catch (error) {
       return res.status(500).json({ message: error.message || "Login failed" });
@@ -86,11 +93,12 @@ router.get("/me", protect, async (req, res) => {
       name: req.user.name,
       email: req.user.email,
       role: req.user.role,
+      permissions: req.permissions || [],
     },
   });
 });
 
-router.get("/users", protect, adminOnly, async (_req, res) => {
+router.get("/users", protect, requirePermission("manage_users"), async (_req, res) => {
   const users = await User.find().select("-password").sort({ createdAt: -1 });
   return res.json({
     users: users.map((u) => ({
@@ -106,29 +114,35 @@ router.get("/users", protect, adminOnly, async (_req, res) => {
 router.patch(
   "/users/:id/role",
   protect,
-  adminOnly,
+  requirePermission("manage_users"),
   param("id").isMongoId().withMessage("Invalid user id"),
-  body("role").isIn(["admin", "user"]).withMessage("Role must be admin or user"),
+  body("role").trim().notEmpty().withMessage("Role is required"),
   validate,
   async (req, res) => {
     try {
+      const roleName = String(req.body.role).toLowerCase().trim();
+      const roleExists = await Role.findOne({ name: roleName });
+      if (!roleExists) {
+        return res.status(400).json({ message: "Role does not exist" });
+      }
+
       const target = await User.findById(req.params.id);
       if (!target) {
         return res.status(404).json({ message: "User not found" });
       }
 
-      if (String(target._id) === String(req.user._id) && req.body.role !== "admin") {
+      if (String(target._id) === String(req.user._id) && roleName !== "admin") {
         return res.status(400).json({ message: "You cannot demote your own account" });
       }
 
-      if (target.role === "admin" && req.body.role === "user") {
+      if (target.role === "admin" && roleName !== "admin") {
         const adminCount = await User.countDocuments({ role: "admin" });
         if (adminCount <= 1) {
           return res.status(400).json({ message: "At least one admin is required" });
         }
       }
 
-      target.role = req.body.role;
+      target.role = roleName;
       await target.save();
 
       return res.json({

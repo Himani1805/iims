@@ -1,11 +1,13 @@
 import dotenv from "dotenv";
 import { connectDB } from "./config/db.js";
 import { User } from "./models/User.js";
+import { ensureDefaultRoles } from "./services/rbac.js";
 
 dotenv.config();
 
 async function seed() {
   await connectDB(process.env.MONGO_URI);
+  await ensureDefaultRoles();
 
   const email = "himani@hsacademic.com";
   const existing = await User.findOne({ email });
@@ -26,6 +28,7 @@ async function seed() {
     console.log("Admin created:", email, "/ admin123");
   }
 
+  console.log("Default roles ensured: admin, user, faculty");
   process.exit(0);
 }
 

@@ -19,7 +19,7 @@ import { Link as RouterLink, useNavigate } from "react-router-dom";
 import { useAuth } from "../../context/AuthContext";
 
 export default function Header() {
-  const { user, isAuthenticated, isAdmin, logout } = useAuth();
+  const { user, isAuthenticated, hasPermission, homePath, logout } = useAuth();
   const navigate = useNavigate();
   const { isOpen, onOpen, onClose } = useDisclosure();
 
@@ -56,7 +56,7 @@ export default function Header() {
       >
         <Flex
           as={RouterLink}
-          to={isAuthenticated ? (isAdmin ? "/admin/dashboard" : "/user/dashboard") : "/"}
+          to={isAuthenticated ? homePath : "/"}
           backgroundColor="#1B3A4B"
           alignItems="center"
           gap={{ base: "8px", md: "12px" }}
@@ -86,7 +86,7 @@ export default function Header() {
 
         <Box
           as={RouterLink}
-          to={isAuthenticated ? (isAdmin ? "/admin/dashboard" : "/user/dashboard") : "/"}
+          to={isAuthenticated ? homePath : "/"}
           fontSize={{ base: "14px", sm: "18px", md: "26px" }}
           fontWeight="700"
           color="#1B3A4B"
@@ -127,24 +127,32 @@ export default function Header() {
                   {user?.name || "User"}
                 </Text>
                 <Text fontSize="12px" color="gray.600" noOfLines={1}>
-                  {user?.role === "admin" ? "Admin" : "User"}
+                  {user?.role || "user"}
                 </Text>
               </Box>
-              {isAdmin ? (
-                <>
-                  <Button as={RouterLink} to="/admin/dashboard" size="sm" variant="ghost">
-                    Dashboard
-                  </Button>
-                  <Button as={RouterLink} to="/admin/users" size="sm" variant="ghost">
-                    Users
-                  </Button>
-                  <Button as={RouterLink} to="/admin/master-data" size="sm" variant="ghost">
-                    Master Data
-                  </Button>
-                </>
-              ) : (
+              {hasPermission("access_admin_panel") && (
+                <Button as={RouterLink} to="/admin/dashboard" size="sm" variant="ghost">
+                  Admin
+                </Button>
+              )}
+              {hasPermission("access_user_workspace") && (
                 <Button as={RouterLink} to="/user/dashboard" size="sm" variant="ghost">
                   Workspace
+                </Button>
+              )}
+              {hasPermission("manage_users") && (
+                <Button as={RouterLink} to="/admin/users" size="sm" variant="ghost">
+                  Users
+                </Button>
+              )}
+              {hasPermission("manage_roles") && (
+                <Button as={RouterLink} to="/admin/roles" size="sm" variant="ghost">
+                  Roles
+                </Button>
+              )}
+              {hasPermission("manage_master_data") && (
+                <Button as={RouterLink} to="/admin/master-data" size="sm" variant="ghost">
+                  Master Data
                 </Button>
               )}
               <Button size="sm" variant="outline" onClick={handleLogout}>
@@ -194,23 +202,31 @@ export default function Header() {
               {isAuthenticated ? (
                 <>
                   <Text fontSize="sm" color="gray.600">
-                    Role: {user?.role === "admin" ? "Admin" : "User"}
+                    Role: {user?.role || "user"}
                   </Text>
-                  {isAdmin ? (
-                    <>
-                      <Button variant="outline" onClick={() => go("/admin/dashboard")}>
-                        Admin Dashboard
-                      </Button>
-                      <Button variant="outline" onClick={() => go("/admin/users")}>
-                        Users & Roles
-                      </Button>
-                      <Button variant="outline" onClick={() => go("/admin/master-data")}>
-                        Master Data
-                      </Button>
-                    </>
-                  ) : (
+                  {hasPermission("access_admin_panel") && (
+                    <Button variant="outline" onClick={() => go("/admin/dashboard")}>
+                      Admin Dashboard
+                    </Button>
+                  )}
+                  {hasPermission("access_user_workspace") && (
                     <Button variant="outline" onClick={() => go("/user/dashboard")}>
                       User Workspace
+                    </Button>
+                  )}
+                  {hasPermission("manage_users") && (
+                    <Button variant="outline" onClick={() => go("/admin/users")}>
+                      Users
+                    </Button>
+                  )}
+                  {hasPermission("manage_roles") && (
+                    <Button variant="outline" onClick={() => go("/admin/roles")}>
+                      Roles & Permissions
+                    </Button>
+                  )}
+                  {hasPermission("manage_master_data") && (
+                    <Button variant="outline" onClick={() => go("/admin/master-data")}>
+                      Master Data
                     </Button>
                   )}
                   <Button

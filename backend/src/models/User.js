@@ -14,8 +14,10 @@ const userSchema = new mongoose.Schema(
     password: { type: String, required: true, minlength: 8 },
     role: {
       type: String,
-      enum: ["admin", "user"],
+      required: true,
       default: "user",
+      lowercase: true,
+      trim: true,
     },
   },
   { timestamps: true }
@@ -31,12 +33,13 @@ userSchema.methods.matchPassword = function matchPassword(plain) {
   return bcrypt.compare(plain, this.password);
 };
 
-userSchema.methods.toSafeJSON = function toSafeJSON() {
+userSchema.methods.toSafeJSON = function toSafeJSON(permissions = []) {
   return {
     id: this._id,
     name: this.name,
     email: this.email,
     role: this.role,
+    permissions,
   };
 };
 

@@ -16,20 +16,23 @@ import {
 import React, { useEffect, useState } from "react";
 import { Link as RouterLink } from "react-router-dom";
 import { useAuth } from "../../context/AuthContext";
+import { listRoleOptions } from "../../services/rolesApi";
 import { listUsers, updateUserRole } from "../../services/usersApi";
 
 export default function Users() {
   const toast = useToast();
-  const { user: currentUser } = useAuth();
+  const { user: currentUser, hasPermission } = useAuth();
   const [users, setUsers] = useState([]);
+  const [roles, setRoles] = useState([]);
   const [loading, setLoading] = useState(true);
   const [savingId, setSavingId] = useState("");
 
   async function refresh() {
     setLoading(true);
     try {
-      const rows = await listUsers();
+      const [rows, roleOptions] = await Promise.all([listUsers(), listRoleOptions()]);
       setUsers(rows);
+      setRoles(roleOptions);
     } catch (error) {
       toast({
         title: error.response?.data?.message || "Failed to load users",
@@ -67,21 +70,36 @@ export default function Users() {
       <Flex justify="space-between" align="center" mb={5} gap={3} flexWrap="wrap">
         <Box>
           <Text fontSize={{ base: "20px", md: "26px" }} fontWeight="700" color="#1B3A4B">
-            Users & Roles
+            Users & Role Assignment
           </Text>
           <Text fontSize="sm" color="gray.600">
-            Promote or demote accounts. At least one admin is always required.
+            Assign any role created in Roles & Permissions. At least one admin is required.
           </Text>
         </Box>
-        <Button
-          as={RouterLink}
-          to="/admin/dashboard"
-          variant="outline"
-          borderColor="#1B3A4B"
-          w={{ base: "100%", sm: "auto" }}
-        >
-          Back to Dashboard
-        </Button>
+        <Flex gap={2} w={{ base: "100%", sm: "auto" }} flexWrap="wrap">
+          {hasPermission("manage_roles") && (
+            <Button
+              as={RouterLink}
+              to="/admin/roles"
+              size="sm"
+              variant="outline"
+              borderColor="#1B3A4B"
+              flex={{ base: "1", sm: "unset" }}
+            >
+              Manage Roles
+            </Button>
+          )}
+          <Button
+            as={RouterLink}
+            to="/admin/dashboard"
+            size="sm"
+            variant="outline"
+            borderColor="#1B3A4B"
+            flex={{ base: "1", sm: "unset" }}
+          >
+            Dashboard
+          </Button>
+        </Flex>
       </Flex>
 
       <Box bg="white" border="1px solid #e2e8f0" borderRadius="10px" overflowX="auto">
@@ -94,7 +112,7 @@ export default function Users() {
             No users found.
           </Text>
         ) : (
-          <Table size="sm">
+          <Table size="sm" minW="640px">
             <Thead bg="#f7fafc">
               <Tr>
                 <Th>Name</Th>
@@ -124,15 +142,21 @@ export default function Users() {
                       </Badge>
                     </Td>
                     <Td>{u.createdAt ? new Date(u.createdAt).toLocaleDateString() : "-"}</Td>
-                    <Td minW="160px">
+                    <Td minW="180px">
                       <Select
                         size="sm"
                         value={u.role}
                         isDisabled={savingId === u.id || isSelf}
                         onChange={(e) => handleRoleChange(u.id, e.target.value)}
                       >
-                        <option value="admin">admin</option>
-                        <option value="user">user</option>
+                        {roles.map((role) => (
+                          <option key={role.name} value={role.name}>
+                            {role.label} ({role.name})
+                          </option>
+                        ))}
+                        {!roles.find((r) => r.name === u.role) && (
+                          <option value={u.role}>{u.role}</option>
+                        )}
                       </Select>
                     </Td>
                   </Tr>

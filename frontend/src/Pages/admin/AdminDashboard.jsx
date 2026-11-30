@@ -10,10 +10,12 @@ import React, { useEffect, useState } from "react";
 import { Link as RouterLink } from "react-router-dom";
 import { academic } from "../../assets/js/Academic";
 import { admin } from "../../assets/js/Admin";
+import { useAuth } from "../../context/AuthContext";
 import { getRecordsSummary } from "../../services/recordsApi";
 import Apps from "./Apps";
 
 export default function AdminDashboard() {
+  const { hasPermission } = useAuth();
   const [counts, setCounts] = useState({});
   const [total, setTotal] = useState(0);
   const [loading, setLoading] = useState(true);
@@ -65,27 +67,43 @@ export default function AdminDashboard() {
           </Text>
         </Box>
         <Flex gap={2} flexWrap="wrap">
-          <Button
-            as={RouterLink}
-            to="/admin/master-data"
-            size="sm"
-            variant="outline"
-            borderColor="#1B3A4B"
-            flex={{ base: "1", sm: "unset" }}
-          >
-            Master Data
-          </Button>
-          <Button
-            as={RouterLink}
-            to="/admin/users"
-            size="sm"
-            bg="#1B3A4B"
-            color="white"
-            _hover={{ bg: "#14303e" }}
-            flex={{ base: "1", sm: "unset" }}
-          >
-            Users & Roles
-          </Button>
+          {hasPermission("manage_roles") && (
+            <Button
+              as={RouterLink}
+              to="/admin/roles"
+              size="sm"
+              variant="outline"
+              borderColor="#1B3A4B"
+              flex={{ base: "1", sm: "unset" }}
+            >
+              Roles
+            </Button>
+          )}
+          {hasPermission("manage_master_data") && (
+            <Button
+              as={RouterLink}
+              to="/admin/master-data"
+              size="sm"
+              variant="outline"
+              borderColor="#1B3A4B"
+              flex={{ base: "1", sm: "unset" }}
+            >
+              Master Data
+            </Button>
+          )}
+          {hasPermission("manage_users") && (
+            <Button
+              as={RouterLink}
+              to="/admin/users"
+              size="sm"
+              bg="#1B3A4B"
+              color="white"
+              _hover={{ bg: "#14303e" }}
+              flex={{ base: "1", sm: "unset" }}
+            >
+              Users
+            </Button>
+          )}
         </Flex>
       </Flex>
 

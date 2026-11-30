@@ -5,6 +5,14 @@ const AuthContext = createContext(null);
 const TOKEN_KEY = "hs_token";
 const USER_KEY = "hs_user";
 
+function homePathFor(user) {
+  const perms = user?.permissions || [];
+  if (user?.role === "admin" || perms.includes("access_admin_panel")) {
+    return "/admin/dashboard";
+  }
+  return "/user/dashboard";
+}
+
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(() => {
     try {
@@ -64,18 +72,24 @@ export function AuthProvider({ children }) {
     setUser(null);
   }
 
+  const permissions = user?.permissions || [];
+
   const value = useMemo(
     () => ({
       user,
       token,
       loading,
+      permissions,
       isAuthenticated: Boolean(user && token),
-      isAdmin: user?.role === "admin",
+      isAdmin: user?.role === "admin" || permissions.includes("access_admin_panel"),
+      hasPermission: (key) => permissions.includes(key),
+      hasAnyPermission: (keys = []) => keys.some((key) => permissions.includes(key)),
+      homePath: homePathFor(user),
       login,
       signup,
       logout,
     }),
-    [user, token, loading]
+    [user, token, loading, permissions]
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
@@ -86,3 +100,5 @@ export function useAuth() {
   if (!ctx) throw new Error("useAuth must be used inside AuthProvider");
   return ctx;
 }
+
+export { homePathFor };

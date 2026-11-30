@@ -8,6 +8,7 @@ import Redirect from "../Pages/Redirect";
 import Signup from "../Pages/Signup";
 import AdminDashboard from "../Pages/admin/AdminDashboard";
 import MasterDataAdmin from "../Pages/admin/MasterDataAdmin";
+import Roles from "../Pages/admin/Roles";
 import Users from "../Pages/admin/Users";
 import UserDashboard from "../Pages/user/UserDashboard";
 
@@ -21,7 +22,7 @@ export default function Router() {
       <Route
         path="/admin/dashboard"
         element={
-          <ProtectedRoute adminOnly>
+          <ProtectedRoute permission="access_admin_panel">
             <AdminDashboard />
           </ProtectedRoute>
         }
@@ -29,15 +30,23 @@ export default function Router() {
       <Route
         path="/admin/users"
         element={
-          <ProtectedRoute adminOnly>
+          <ProtectedRoute permission="manage_users">
             <Users />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/admin/roles"
+        element={
+          <ProtectedRoute permission="manage_roles">
+            <Roles />
           </ProtectedRoute>
         }
       />
       <Route
         path="/admin/master-data"
         element={
-          <ProtectedRoute adminOnly>
+          <ProtectedRoute permission="manage_master_data">
             <MasterDataAdmin />
           </ProtectedRoute>
         }
@@ -45,7 +54,9 @@ export default function Router() {
       <Route
         path="/admin/dashboard/:name"
         element={
-          <ProtectedRoute adminOnly>
+          <ProtectedRoute
+            anyPermission={["access_admin_panel", "view_academic", "view_admin_modules"]}
+          >
             <Redirect />
           </ProtectedRoute>
         }
@@ -54,7 +65,7 @@ export default function Router() {
       <Route
         path="/user/dashboard"
         element={
-          <ProtectedRoute>
+          <ProtectedRoute permission="access_user_workspace">
             <UserDashboard />
           </ProtectedRoute>
         }
@@ -62,7 +73,9 @@ export default function Router() {
       <Route
         path="/user/dashboard/:name"
         element={
-          <ProtectedRoute>
+          <ProtectedRoute
+            anyPermission={["access_user_workspace", "view_academic", "view_admin_modules"]}
+          >
             <Redirect />
           </ProtectedRoute>
         }

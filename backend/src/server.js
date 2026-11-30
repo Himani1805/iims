@@ -6,6 +6,8 @@ import { apiLimiter } from "./middleware/rateLimit.js";
 import authRoutes from "./routes/authRoutes.js";
 import masterDataRoutes from "./routes/masterDataRoutes.js";
 import recordRoutes from "./routes/recordRoutes.js";
+import roleRoutes from "./routes/roleRoutes.js";
+import { ensureDefaultRoles } from "./services/rbac.js";
 
 dotenv.config();
 
@@ -48,6 +50,7 @@ app.get("/api/health", (_req, res) => {
 });
 
 app.use("/api/auth", authRoutes);
+app.use("/api/roles", roleRoutes);
 app.use("/api/master-data", masterDataRoutes);
 app.use("/api/records", recordRoutes);
 
@@ -65,6 +68,7 @@ async function start() {
   }
 
   await connectDB(process.env.MONGO_URI);
+  await ensureDefaultRoles();
   app.listen(PORT, "0.0.0.0", () => {
     console.log(`API running on 0.0.0.0:${PORT}`);
   });

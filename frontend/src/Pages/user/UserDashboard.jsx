@@ -8,10 +8,13 @@ import {
 } from "@chakra-ui/react";
 import React, { useEffect, useState } from "react";
 import { academic } from "../../assets/js/Academic";
+import { admin } from "../../assets/js/Admin";
+import { useAuth } from "../../context/AuthContext";
 import { getRecordsSummary } from "../../services/recordsApi";
 import Apps from "../admin/Apps";
 
 export default function UserDashboard() {
+  const { user, hasPermission } = useAuth();
   const [counts, setCounts] = useState({});
   const [total, setTotal] = useState(0);
   const [loading, setLoading] = useState(true);
@@ -52,27 +55,47 @@ export default function UserDashboard() {
           <Text fontSize={{ base: "18px", md: "22px" }} fontWeight="700" color="#1B3A4B">
             User Workspace
           </Text>
-          <Badge colorScheme="teal">role: user</Badge>
+          <Badge colorScheme="teal">role: {user?.role || "user"}</Badge>
         </Flex>
         <Text fontSize="sm" color="gray.600">
-          View shared academic modules. You can add records, and edit/delete only your own.
+          Access depends on your role permissions.
           {loading ? "" : ` ${total} total records in the system.`}
         </Text>
       </Box>
 
-      <Box>
-        <Text fontSize={{ base: "17px", md: "20px" }} fontWeight="600" color="#1B3A4B" mb={3}>
-          Academics
-        </Text>
-        {loading ? (
+      {hasPermission("view_academic") && (
+        <Box mb={6}>
+          <Text fontSize={{ base: "17px", md: "20px" }} fontWeight="600" color="#1B3A4B" mb={3}>
+            Academics
+          </Text>
+          {loading ? (
+            <SimpleGrid columns={{ base: 3, sm: 4, md: 6, lg: 8 }} spacing={{ base: 2, md: 3 }}>
+              {Array.from({ length: 8 }).map((_, i) => (
+                <Skeleton key={i} h="110px" borderRadius="8px" />
+              ))}
+            </SimpleGrid>
+          ) : (
+            <SimpleGrid columns={{ base: 3, sm: 4, md: 6, lg: 8 }} spacing={{ base: 2, md: 3 }}>
+              {academic.map((ele, i) => (
+                <Apps
+                  key={i}
+                  data={ele}
+                  count={counts?.[ele.endPoint] || 0}
+                  basePath="/user/dashboard"
+                />
+              ))}
+            </SimpleGrid>
+          )}
+        </Box>
+      )}
+
+      {hasPermission("view_admin_modules") && (
+        <Box>
+          <Text fontSize={{ base: "17px", md: "20px" }} fontWeight="600" color="#1B3A4B" mb={3}>
+            Administration
+          </Text>
           <SimpleGrid columns={{ base: 3, sm: 4, md: 6, lg: 8 }} spacing={{ base: 2, md: 3 }}>
-            {Array.from({ length: 8 }).map((_, i) => (
-              <Skeleton key={i} h="110px" borderRadius="8px" />
-            ))}
-          </SimpleGrid>
-        ) : (
-          <SimpleGrid columns={{ base: 3, sm: 4, md: 6, lg: 8 }} spacing={{ base: 2, md: 3 }}>
-            {academic.map((ele, i) => (
+            {admin.map((ele, i) => (
               <Apps
                 key={i}
                 data={ele}
@@ -81,8 +104,8 @@ export default function UserDashboard() {
               />
             ))}
           </SimpleGrid>
-        )}
-      </Box>
+        </Box>
+      )}
     </Box>
   );
 }

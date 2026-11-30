@@ -1,5 +1,10 @@
 import jwt from "jsonwebtoken";
 import { User } from "../models/User.js";
+import {
+  getPermissionsForRole,
+  hasAnyPermission,
+  hasPermission,
+} from "../services/rbac.js";
 
 export function signToken(user) {
   return jwt.sign(
@@ -25,16 +30,44 @@ export async function protect(req, res, next) {
       return res.status(401).json({ message: "User not found" });
     }
 
+    const permissions = await getPermissionsForRole(user.role);
     req.user = user;
+    req.permissions = permissions;
     return next();
   } catch {
     return res.status(401).json({ message: "Invalid or expired token" });
   }
 }
 
+export function requirePermission(...required) {
+  return (req, res, next) => {
+    if (!req.user) {
+      return res.status(401).json({ message: "Login required" });
+    }
+    if (!hasPermission(req.permissions || [], required)) {
+      return res.status(403).json({
+        message: `Missing permission: ${required.join(", ")}`,
+      });
+    }
+    return next();
+  };
+}
+
+export function requireAnyPermission(...required) {
+  return (req, res, next) => {
+    if (!req.user) {
+      return res.status(401).json({ message: "Login required" });
+    }
+    if (!hasAnyPermission(req.permissions || [], required)) {
+      return res.status(403).json({
+        message: `Missing one of permissions: ${required.join(", ")}`,
+      });
+    }
+    return next();
+  };
+}
+
+/** @deprecated prefer requirePermission — kept for compatibility */
 export function adminOnly(req, res, next) {
-  if (!req.user || req.user.role !== "admin") {
-    return res.status(403).json({ message: "Admin access only" });
-  }
-  return next();
+  return requirePermission("manage_users")(req, res, next);
 }

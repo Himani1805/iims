@@ -27,9 +27,11 @@ iims/
 
 - Login / Signup with JWT
 - First registered user becomes admin
-- Role-based access:
-  - **admin** → full admin dashboard, Users, Master Data, all record CRUD
-  - **user** → `/user/dashboard` academic modules; can add records; edit/delete only own
+- Roles & permissions (admin-managed):
+  - Create custom roles and assign permission checkboxes
+  - Assign roles to users
+  - Defaults: `admin` (all), `user` (own records), `faculty` (academic + admin view)
+  - API/UI gated by permissions (`manage_roles`, `manage_users`, `create_records`, …)
 - Stronger password rules (8+ chars, letter + number)
 - Users & Roles admin UI (promote / demote)
 - Master data in Mongo (Institution, School, Programme, …) with admin CRUD
