@@ -76,14 +76,21 @@ Live backend API: `https://iims-s9ze.onrender.com`
 - Support email
 - Turn public signup on or off
 
-### 9. Performance improvements
+### 9. Reporting & academic UIs
+
+- Dashboard stats cards + bar charts (last 14 days, top modules)
+- CSV export from dashboard overview, users, audit logs, and modules
+- Attendance board UI (daily mark Present/Absent/Late, % summary)
+- Timetable weekly grid UI (day × slot with faculty/course/room)
+
+### 10. Performance improvements
 
 - Faster first load (lazy-loaded pages)
 - Cached permissions
 - Lighter dashboard summary API
 - Local module tile icons (no heavy external image CDN)
 
-### 10. Deployment
+### 11. Deployment
 
 - Frontend on Vercel
 - Backend on Render

@@ -26,6 +26,7 @@ import {
   updateUserRole,
   updateUserStatus,
 } from "../../services/usersApi";
+import { downloadCsv } from "../../utils/csv";
 
 export default function Users() {
   const toast = useToast();
@@ -154,6 +155,43 @@ export default function Users() {
               Manage Roles
             </Button>
           )}
+          <Button
+            size="sm"
+            variant="outline"
+            borderColor="#1B3A4B"
+            onClick={async () => {
+              try {
+                const data = await listUsers({ page: 1, limit: 100, q: search, status });
+                const headers = [
+                  "name",
+                  "email",
+                  "designation",
+                  "role",
+                  "isActive",
+                  "emailVerified",
+                  "createdAt",
+                ];
+                const rows = (data.users || []).map((u) => ({
+                  name: u.name,
+                  email: u.email,
+                  designation: u.designation || "",
+                  role: u.role,
+                  isActive: u.isActive !== false,
+                  emailVerified: Boolean(u.emailVerified),
+                  createdAt: u.createdAt || "",
+                }));
+                downloadCsv("users-export.csv", headers, rows);
+                toast({ title: "Users CSV downloaded", status: "success", duration: 1600 });
+              } catch (error) {
+                toast({
+                  title: error.response?.data?.message || "Export failed",
+                  status: "error",
+                });
+              }
+            }}
+          >
+            Export CSV
+          </Button>
           <Button
             as={RouterLink}
             to="/admin/dashboard"

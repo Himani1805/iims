@@ -7,10 +7,11 @@ import {
   Text,
   useToast,
 } from "@chakra-ui/react";
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { Link as RouterLink } from "react-router-dom";
 import { academic } from "../../assets/js/Academic";
 import { admin } from "../../assets/js/Admin";
+import DashboardInsights from "../../Components/DashboardInsights";
 import { useAuth } from "../../context/AuthContext";
 import { getRecordsSummary } from "../../services/recordsApi";
 import Apps from "./Apps";
@@ -20,7 +21,16 @@ export default function AdminDashboard() {
   const toast = useToast();
   const [counts, setCounts] = useState({});
   const [total, setTotal] = useState(0);
+  const [stats, setStats] = useState(null);
   const [loading, setLoading] = useState(true);
+
+  const moduleTitles = useMemo(() => {
+    const map = {};
+    [...academic, ...admin].forEach((m) => {
+      map[m.endPoint] = m.title;
+    });
+    return map;
+  }, []);
 
   useEffect(() => {
     let alive = true;
@@ -30,11 +40,13 @@ export default function AdminDashboard() {
         if (alive) {
           setCounts(data.counts || {});
           setTotal(data.total || 0);
+          setStats(data.stats || null);
         }
       } catch (error) {
         if (alive) {
           setCounts({});
           setTotal(0);
+          setStats(null);
           toast({
             title: error?.response?.data?.message || "Could not load dashboard counts",
             status: "error",
@@ -113,6 +125,15 @@ export default function AdminDashboard() {
           )}
         </Flex>
       </Flex>
+
+      {!loading && (
+        <DashboardInsights
+          total={total}
+          counts={counts}
+          stats={stats}
+          moduleTitles={moduleTitles}
+        />
+      )}
 
       <Box mb={6}>
         <Text fontSize={{ base: "17px", md: "20px" }} fontWeight="600" color="#1B3A4B" mb={3}>

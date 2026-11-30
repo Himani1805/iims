@@ -29,6 +29,7 @@ import {
   listRecords,
   updateRecord,
 } from "../services/recordsApi.js";
+import { downloadCsv, recordsToCsvRows } from "../utils/csv";
 
 function emptyForm(config) {
   const form = {};
@@ -89,17 +90,28 @@ export default function ModuleWorkspace({ moduleKey, backTo = "/admin/dashboard"
   }, [ensureLoaded]);
 
   useEffect(() => {
-    ensureLoaded();
-  }, [ensureLoaded]);
-
-  useEffect(() => {
     setForm(emptyForm(config));
     setEditingId(null);
     setSearch("");
     setQuery("");
     setPage(1);
     refresh(1, "");
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [moduleKey]);
+
+  async function exportCsv() {
+    try {
+      const data = await listRecords(moduleKey, { page: 1, limit: 200, q: query });
+      const { headers, rows } = recordsToCsvRows(data.records || []);
+      downloadCsv(`${moduleKey}-records.csv`, headers, rows);
+      toast({ title: "CSV downloaded", status: "success", duration: 1600 });
+    } catch (error) {
+      toast({
+        title: error.response?.data?.message || "Export failed",
+        status: "error",
+      });
+    }
+  }
 
   function handleChange(e) {
     const { name, value } = e.target;
@@ -226,15 +238,25 @@ export default function ModuleWorkspace({ moduleKey, backTo = "/admin/dashboard"
               : "View-only access for this module."}
           </Text>
         </Box>
-        <Button
-          as={RouterLink}
-          to={backTo}
-          variant={"outline"}
-          borderColor={"#1B3A4B"}
-          w={{ base: "100%", sm: "auto" }}
-        >
-          Back to Dashboard
-        </Button>
+        <Flex gap={2} w={{ base: "100%", sm: "auto" }} flexWrap="wrap">
+          <Button
+            variant="outline"
+            borderColor="#1B3A4B"
+            onClick={exportCsv}
+            flex={{ base: "1", sm: "unset" }}
+          >
+            Export CSV
+          </Button>
+          <Button
+            as={RouterLink}
+            to={backTo}
+            variant={"outline"}
+            borderColor={"#1B3A4B"}
+            flex={{ base: "1", sm: "unset" }}
+          >
+            Back to Dashboard
+          </Button>
+        </Flex>
       </Flex>
 
       {canCreate || editingId ? (

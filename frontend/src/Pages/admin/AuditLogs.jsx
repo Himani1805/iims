@@ -16,6 +16,7 @@ import {
 import React, { useCallback, useEffect, useState } from "react";
 import { Link as RouterLink } from "react-router-dom";
 import { fetchAuditLogs } from "../../services/auditApi";
+import { downloadCsv } from "../../utils/csv";
 
 const NAVY = "#1B3A4B";
 
@@ -73,9 +74,41 @@ export default function AuditLogs() {
             Login, role, designation, settings, and record activity
           </Text>
         </Box>
-        <Button as={RouterLink} to="/admin/dashboard" variant="outline" borderColor={NAVY}>
-          Back to Dashboard
-        </Button>
+        <Flex gap={2} flexWrap="wrap">
+          <Button
+            variant="outline"
+            borderColor={NAVY}
+            onClick={async () => {
+              try {
+                const data = await fetchAuditLogs({ page: 1, limit: 100, q: search });
+                const headers = [
+                  "createdAt",
+                  "action",
+                  "summary",
+                  "actorName",
+                  "actorEmail",
+                  "targetType",
+                ];
+                const rows = (data.logs || []).map((row) => ({
+                  createdAt: row.createdAt || "",
+                  action: row.action || "",
+                  summary: row.summary || "",
+                  actorName: row.actorName || "",
+                  actorEmail: row.actorEmail || "",
+                  targetType: row.targetType || "",
+                }));
+                downloadCsv("audit-logs.csv", headers, rows);
+              } catch {
+                setError("Export failed");
+              }
+            }}
+          >
+            Export CSV
+          </Button>
+          <Button as={RouterLink} to="/admin/dashboard" variant="outline" borderColor={NAVY}>
+            Back to Dashboard
+          </Button>
+        </Flex>
       </Flex>
 
       <Flex

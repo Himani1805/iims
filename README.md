@@ -76,6 +76,13 @@ iims/
 - Pagination + search; summary API for faster dashboards
 - Soft-deleted records are hidden from normal lists
 
+### Reporting & academic UIs
+
+- Dashboard overview: totals, 14-day activity chart, top modules
+- CSV export: dashboard, users, audit logs, module records
+- Attendance board for attendance modules (daily mark + summary)
+- Timetable weekly grid for timetable modules
+
 ### Performance
 
 - Lazy-loaded routes; split vendor chunks

@@ -48,7 +48,11 @@ function serializeRecord(item, user, permissions) {
 
 async function buildSummary(req, includeRecent) {
   const permissions = req.permissions || [];
-  const [grouped, recent] = await Promise.all([
+  const since = new Date();
+  since.setHours(0, 0, 0, 0);
+  since.setDate(since.getDate() - 13);
+
+  const [grouped, recent, byDayRaw] = await Promise.all([
     Record.aggregate([
       { $match: notDeleted },
       { $group: { _id: "$moduleKey", count: { $sum: 1 } } },
@@ -57,6 +61,16 @@ async function buildSummary(req, includeRecent) {
     includeRecent
       ? Record.find(notDeleted).sort({ createdAt: -1 }).limit(40).lean()
       : Promise.resolve([]),
+    Record.aggregate([
+      { $match: { ...notDeleted, createdAt: { $gte: since } } },
+      {
+        $group: {
+          _id: { $dateToString: { format: "%Y-%m-%d", date: "$createdAt" } },
+          count: { $sum: 1 },
+        },
+      },
+      { $sort: { _id: 1 } },
+    ]),
   ]);
 
   const counts = {};
@@ -67,7 +81,30 @@ async function buildSummary(req, includeRecent) {
     total += row.count;
   }
 
-  const payload = { total, counts };
+  const dayMap = Object.fromEntries(byDayRaw.map((r) => [r._id, r.count]));
+  const byDay = [];
+  for (let i = 13; i >= 0; i -= 1) {
+    const d = new Date();
+    d.setHours(0, 0, 0, 0);
+    d.setDate(d.getDate() - i);
+    const key = d.toISOString().slice(0, 10);
+    byDay.push({ date: key, count: dayMap[key] || 0 });
+  }
+
+  const topModules = Object.entries(counts)
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, 8)
+    .map(([moduleKey, count]) => ({ moduleKey, count }));
+
+  const payload = {
+    total,
+    counts,
+    stats: {
+      byDay,
+      topModules,
+      last14DaysTotal: byDay.reduce((sum, row) => sum + row.count, 0),
+    },
+  };
 
   if (includeRecent) {
     payload.role = req.user.role;
