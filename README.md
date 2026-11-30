@@ -150,10 +150,19 @@ npm run dev
 
 App: `http://127.0.0.1:5173`
 
-### Default admin
+### Default / demo logins (after `npm run seed`)
 
-- Email: `himani@hsacademic.com`
-- Password: `admin123` (change this after first login on the live site)
+| Role | Email | Password |
+|---|---|---|
+| Admin | `himani@hsacademic.com` | `admin123` |
+| Registrar | `registrar@hsacademic.com` | `demo1234` |
+| HOD | `hod@hsacademic.com` | `demo1234` |
+| Faculty | `faculty@hsacademic.com` | `demo1234` |
+| Staff | `staff@hsacademic.com` | `demo1234` |
+| Student | `student@hsacademic.com` | `demo1234` |
+| User | `user@hsacademic.com` | `demo1234` |
+
+Login page also has **Role-wise demo login** buttons. Change passwords after first use on the live site.
 
 ## Main API groups
 

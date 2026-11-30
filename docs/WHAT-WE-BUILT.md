@@ -107,10 +107,16 @@ Live backend API: `https://iims-s9ze.onrender.com`
 
 ---
 
-## Default admin (seed)
+## Default / demo logins (seed)
 
-- Email: `himani@hsacademic.com`
-- Password: `admin123` (change this after first login on the live site)
+Run `npm run seed` on the backend. Roles: admin, registrar, hod, faculty, staff, student, user.
+
+| Role | Email | Password |
+|------|-------|----------|
+| Admin | himani@hsacademic.com | admin123 |
+| Others | registrar/hod/faculty/staff/student/user@hsacademic.com | demo1234 |
+
+Login page has role-wise demo buttons. If the site opens already logged in, use **Logout & switch role**.
 
 ---
 
