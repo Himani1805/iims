@@ -2,10 +2,10 @@ import { Box, Flex, Image, Text } from "@chakra-ui/react";
 import React from "react";
 import { Link } from "react-router-dom";
 
-export default function Apps({ data, count = 0 }) {
+export default function Apps({ data, count = 0, basePath = "/admin/dashboard" }) {
   const endPoint = data.endPoint;
   return (
-    <Link to={`/admin/dashboard/${endPoint}`} style={{ textDecoration: "none", width: "100%" }}>
+    <Link to={`${basePath}/${endPoint}`} style={{ textDecoration: "none", width: "100%" }}>
       <Flex
         w="100%"
         minH={{ base: "108px", md: "118px" }}

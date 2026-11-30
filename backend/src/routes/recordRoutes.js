@@ -1,14 +1,33 @@
 import express from "express";
 import { body, param, query } from "express-validator";
 import { Record } from "../models/Record.js";
-import { adminOnly, protect } from "../middleware/auth.js";
+import { protect } from "../middleware/auth.js";
 import { validate } from "../middleware/validate.js";
 
 const router = express.Router();
 
-router.use(protect, adminOnly);
+router.use(protect);
 
-router.get("/", async (_req, res) => {
+function canManageRecord(user, record) {
+  if (!user || !record) return false;
+  if (user.role === "admin") return true;
+  return String(record.createdBy) === String(user._id);
+}
+
+function serializeRecord(item, user) {
+  const createdBy = item.createdBy ? String(item.createdBy) : null;
+  return {
+    id: item._id,
+    moduleKey: item.moduleKey,
+    createdAt: item.createdAt,
+    updatedAt: item.updatedAt,
+    createdBy,
+    canEdit: user?.role === "admin" || (createdBy && createdBy === String(user?._id)),
+    ...item.data,
+  };
+}
+
+router.get("/", async (req, res) => {
   try {
     const [grouped, recent, total] = await Promise.all([
       Record.aggregate([
@@ -21,14 +40,13 @@ router.get("/", async (_req, res) => {
 
     return res.json({
       total,
+      role: req.user.role,
       counts: grouped.reduce((acc, row) => {
         acc[row._id] = row.count;
         return acc;
       }, {}),
       recent: recent.map((item) => ({
-        id: item._id,
-        moduleKey: item.moduleKey,
-        createdAt: item.createdAt,
+        ...serializeRecord(item, req.user),
         summary:
           item.data?.Title ||
           item.data?.Faculty ||
@@ -38,7 +56,6 @@ router.get("/", async (_req, res) => {
           item.data?.Programme ||
           item.data?.Notes ||
           "Record",
-        ...item.data,
       })),
     });
   } catch (error) {
@@ -52,13 +69,19 @@ router.get(
   query("page").optional().isInt({ min: 1 }).withMessage("page must be >= 1"),
   query("limit").optional().isInt({ min: 1, max: 100 }).withMessage("limit must be 1-100"),
   query("q").optional().isString(),
+  query("mine").optional().isIn(["true", "false", "1", "0"]),
   validate,
   async (req, res) => {
     try {
       const page = Number(req.query.page || 1);
       const limit = Number(req.query.limit || 20);
       const q = String(req.query.q || "").trim();
+      const mineOnly = req.query.mine === "true" || req.query.mine === "1";
       const filter = { moduleKey: req.params.moduleKey };
+
+      if (mineOnly && req.user.role !== "admin") {
+        filter.createdBy = req.user._id;
+      }
 
       if (q) {
         filter.$or = [
@@ -90,13 +113,8 @@ router.get(
         page,
         limit,
         pages: Math.max(1, Math.ceil(total / limit)),
-        records: records.map((item) => ({
-          id: item._id,
-          moduleKey: item.moduleKey,
-          createdAt: item.createdAt,
-          updatedAt: item.updatedAt,
-          ...item.data,
-        })),
+        role: req.user.role,
+        records: records.map((item) => serializeRecord(item, req.user)),
       });
     } catch (error) {
       return res.status(500).json({ message: error.message || "Failed to load records" });
@@ -122,6 +140,8 @@ router.post(
       delete data.moduleKey;
       delete data.createdAt;
       delete data.updatedAt;
+      delete data.createdBy;
+      delete data.canEdit;
 
       if (!Object.keys(data).length) {
         return res.status(400).json({ message: "Record data is required" });
@@ -134,13 +154,7 @@ router.post(
       });
 
       return res.status(201).json({
-        record: {
-          id: record._id,
-          moduleKey: record.moduleKey,
-          createdAt: record.createdAt,
-          updatedAt: record.updatedAt,
-          ...record.data,
-        },
+        record: serializeRecord(record.toObject(), req.user),
       });
     } catch (error) {
       return res.status(500).json({ message: error.message || "Failed to save record" });
@@ -155,31 +169,33 @@ router.put(
   validate,
   async (req, res) => {
     try {
+      const existing = await Record.findOne({
+        _id: req.params.id,
+        moduleKey: req.params.moduleKey,
+      });
+
+      if (!existing) {
+        return res.status(404).json({ message: "Record not found" });
+      }
+
+      if (!canManageRecord(req.user, existing)) {
+        return res.status(403).json({ message: "You can only edit your own records" });
+      }
+
       const data = { ...(req.body || {}) };
       delete data.id;
       delete data._id;
       delete data.moduleKey;
       delete data.createdAt;
       delete data.updatedAt;
+      delete data.createdBy;
+      delete data.canEdit;
 
-      const record = await Record.findOneAndUpdate(
-        { _id: req.params.id, moduleKey: req.params.moduleKey },
-        { data },
-        { new: true }
-      );
-
-      if (!record) {
-        return res.status(404).json({ message: "Record not found" });
-      }
+      existing.data = data;
+      await existing.save();
 
       return res.json({
-        record: {
-          id: record._id,
-          moduleKey: record.moduleKey,
-          createdAt: record.createdAt,
-          updatedAt: record.updatedAt,
-          ...record.data,
-        },
+        record: serializeRecord(existing.toObject(), req.user),
       });
     } catch (error) {
       return res.status(500).json({ message: error.message || "Failed to update record" });
@@ -194,15 +210,20 @@ router.delete(
   validate,
   async (req, res) => {
     try {
-      const deleted = await Record.findOneAndDelete({
+      const existing = await Record.findOne({
         _id: req.params.id,
         moduleKey: req.params.moduleKey,
       });
 
-      if (!deleted) {
+      if (!existing) {
         return res.status(404).json({ message: "Record not found" });
       }
 
+      if (!canManageRecord(req.user, existing)) {
+        return res.status(403).json({ message: "You can only delete your own records" });
+      }
+
+      await existing.deleteOne();
       return res.json({ message: "Record deleted" });
     } catch (error) {
       return res.status(500).json({ message: error.message || "Failed to delete record" });

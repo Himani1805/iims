@@ -26,7 +26,7 @@ export default function Signup() {
   const [submitting, setSubmitting] = useState(false);
 
   if (isAuthenticated) {
-    return <Navigate to={isAdmin ? "/admin/dashboard" : "/"} replace />;
+    return <Navigate to={isAdmin ? "/admin/dashboard" : "/user/dashboard"} replace />;
   }
 
   async function handleSubmit(e) {
@@ -39,7 +39,9 @@ export default function Signup() {
     try {
       const user = await signup(form.name.trim(), form.email.trim(), form.password);
       toast({ title: "Account created", status: "success", duration: 1800 });
-      navigate(user.role === "admin" ? "/admin/dashboard" : "/", { replace: true });
+      navigate(user.role === "admin" ? "/admin/dashboard" : "/user/dashboard", {
+        replace: true,
+      });
     } catch (error) {
       toast({
         title: error.response?.data?.message || "Signup failed",

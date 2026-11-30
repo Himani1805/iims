@@ -56,7 +56,7 @@ export default function Header() {
       >
         <Flex
           as={RouterLink}
-          to={isAdmin ? "/admin/dashboard" : "/"}
+          to={isAuthenticated ? (isAdmin ? "/admin/dashboard" : "/user/dashboard") : "/"}
           backgroundColor="#1B3A4B"
           alignItems="center"
           gap={{ base: "8px", md: "12px" }}
@@ -86,7 +86,7 @@ export default function Header() {
 
         <Box
           as={RouterLink}
-          to={isAdmin ? "/admin/dashboard" : "/"}
+          to={isAuthenticated ? (isAdmin ? "/admin/dashboard" : "/user/dashboard") : "/"}
           fontSize={{ base: "14px", sm: "18px", md: "26px" }}
           fontWeight="700"
           color="#1B3A4B"
@@ -130,8 +130,11 @@ export default function Header() {
                   {user?.role === "admin" ? "Admin" : "User"}
                 </Text>
               </Box>
-              {isAdmin && (
+              {isAdmin ? (
                 <>
+                  <Button as={RouterLink} to="/admin/dashboard" size="sm" variant="ghost">
+                    Dashboard
+                  </Button>
                   <Button as={RouterLink} to="/admin/users" size="sm" variant="ghost">
                     Users
                   </Button>
@@ -139,6 +142,10 @@ export default function Header() {
                     Master Data
                   </Button>
                 </>
+              ) : (
+                <Button as={RouterLink} to="/user/dashboard" size="sm" variant="ghost">
+                  Workspace
+                </Button>
               )}
               <Button size="sm" variant="outline" onClick={handleLogout}>
                 Logout
@@ -189,10 +196,10 @@ export default function Header() {
                   <Text fontSize="sm" color="gray.600">
                     Role: {user?.role === "admin" ? "Admin" : "User"}
                   </Text>
-                  {isAdmin && (
+                  {isAdmin ? (
                     <>
                       <Button variant="outline" onClick={() => go("/admin/dashboard")}>
-                        Dashboard
+                        Admin Dashboard
                       </Button>
                       <Button variant="outline" onClick={() => go("/admin/users")}>
                         Users & Roles
@@ -201,6 +208,10 @@ export default function Header() {
                         Master Data
                       </Button>
                     </>
+                  ) : (
+                    <Button variant="outline" onClick={() => go("/user/dashboard")}>
+                      User Workspace
+                    </Button>
                   )}
                   <Button
                     bg="#1B3A4B"

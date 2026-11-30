@@ -22,7 +22,7 @@ export default function Login() {
   const [submitting, setSubmitting] = useState(false);
 
   if (isAuthenticated) {
-    return <Navigate to={isAdmin ? "/admin/dashboard" : "/"} replace />;
+    return <Navigate to={isAdmin ? "/admin/dashboard" : "/user/dashboard"} replace />;
   }
 
   async function handleSubmit(e) {
@@ -32,7 +32,8 @@ export default function Login() {
       const user = await login(form.email.trim(), form.password);
       toast({ title: "Login successful", status: "success", duration: 1800 });
       const redirect =
-        location.state?.from || (user.role === "admin" ? "/admin/dashboard" : "/");
+        location.state?.from ||
+        (user.role === "admin" ? "/admin/dashboard" : "/user/dashboard");
       navigate(redirect, { replace: true });
     } catch (error) {
       toast({

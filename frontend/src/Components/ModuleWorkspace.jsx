@@ -1,4 +1,5 @@
 import {
+  Badge,
   Box,
   Button,
   Flex,
@@ -20,6 +21,7 @@ import {
 import React, { useEffect, useMemo, useState } from "react";
 import { Link as RouterLink } from "react-router-dom";
 import { ACADEMIC_FIELD_KEYS, getModuleConfig } from "../assets/js/modules.js";
+import { useAuth } from "../context/AuthContext";
 import { useMasterData } from "../context/MasterDataContext";
 import {
   createRecord,
@@ -41,8 +43,9 @@ function emptyForm(config) {
   return form;
 }
 
-export default function ModuleWorkspace({ moduleKey }) {
+export default function ModuleWorkspace({ moduleKey, backTo = "/admin/dashboard" }) {
   const toast = useToast();
+  const { isAdmin } = useAuth();
   const { optionsFor } = useMasterData();
   const config = useMemo(() => getModuleConfig(moduleKey), [moduleKey]);
   const [form, setForm] = useState(() => emptyForm(config));
@@ -134,6 +137,14 @@ export default function ModuleWorkspace({ moduleKey }) {
   }
 
   function handleEdit(record) {
+    if (!record.canEdit && !isAdmin) {
+      toast({
+        title: "You can only edit your own records",
+        status: "warning",
+        duration: 2200,
+      });
+      return;
+    }
     const next = emptyForm(config);
     Object.keys(next).forEach((key) => {
       next[key] = record[key] || "";
@@ -143,6 +154,15 @@ export default function ModuleWorkspace({ moduleKey }) {
   }
 
   async function handleDelete(id) {
+    const target = records.find((r) => r.id === id);
+    if (target && !target.canEdit && !isAdmin) {
+      toast({
+        title: "You can only delete your own records",
+        status: "warning",
+        duration: 2200,
+      });
+      return;
+    }
     try {
       await deleteRecord(moduleKey, id);
       if (editingId === id) handleReset();
@@ -179,12 +199,24 @@ export default function ModuleWorkspace({ moduleKey }) {
         gap={3}
         direction={{ base: "column", sm: "row" }}
       >
-        <Text fontSize={{ base: "18px", md: "26px" }} fontWeight={"700"} color={"#1B3A4B"}>
-          {config.title}
-        </Text>
+        <Box>
+          <Flex align="center" gap={2} flexWrap="wrap">
+            <Text fontSize={{ base: "18px", md: "26px" }} fontWeight={"700"} color={"#1B3A4B"}>
+              {config.title}
+            </Text>
+            <Badge colorScheme={isAdmin ? "purple" : "teal"}>
+              {isAdmin ? "admin" : "user"}
+            </Badge>
+          </Flex>
+          {!isAdmin && (
+            <Text fontSize="sm" color="gray.600" mt={1}>
+              You can add records. Edit/delete is limited to your own entries.
+            </Text>
+          )}
+        </Box>
         <Button
           as={RouterLink}
-          to="/admin/dashboard"
+          to={backTo}
           variant={"outline"}
           borderColor={"#1B3A4B"}
           w={{ base: "100%", sm: "auto" }}
@@ -330,19 +362,25 @@ export default function ModuleWorkspace({ moduleKey }) {
                     </Td>
                   ))}
                   <Td>
-                    <Flex gap={2}>
-                      <Button size={"xs"} onClick={() => handleEdit(record)}>
-                        Edit
-                      </Button>
-                      <Button
-                        size={"xs"}
-                        colorScheme={"red"}
-                        variant={"outline"}
-                        onClick={() => handleDelete(record.id)}
-                      >
-                        Delete
-                      </Button>
-                    </Flex>
+                    {record.canEdit || isAdmin ? (
+                      <Flex gap={2}>
+                        <Button size={"xs"} onClick={() => handleEdit(record)}>
+                          Edit
+                        </Button>
+                        <Button
+                          size={"xs"}
+                          colorScheme={"red"}
+                          variant={"outline"}
+                          onClick={() => handleDelete(record.id)}
+                        >
+                          Delete
+                        </Button>
+                      </Flex>
+                    ) : (
+                      <Text fontSize="xs" color="gray.500">
+                        View only
+                      </Text>
+                    )}
                   </Td>
                 </Tr>
               ))}

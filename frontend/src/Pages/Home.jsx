@@ -48,10 +48,14 @@ export default function Home() {
       )}
 
       {isAuthenticated && !isAdmin && (
-        <Box bg="#FFF5F5" border="1px solid #FED7D7" borderRadius="8px" p={4} maxW="480px">
-          <Text color="#9B2C2C">
-            Your account is not an admin. Ask an admin to upgrade your role for panel access.
+        <Box maxW="480px">
+          <Text color="gray.600" mb={3} fontSize="sm">
+            You have user access: view academic modules, add records, and manage only your own
+            entries. Admin tools (Users / Master Data) stay admin-only.
           </Text>
+          <Button as={RouterLink} to="/user/dashboard" bg="#1B3A4B" color="white">
+            Open User Workspace
+          </Button>
         </Box>
       )}
     </Flex>

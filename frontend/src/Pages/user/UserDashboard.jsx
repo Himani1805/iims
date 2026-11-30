@@ -1,6 +1,88 @@
-import { Box } from "@chakra-ui/react";
-import React from "react";
+import {
+  Badge,
+  Box,
+  Flex,
+  SimpleGrid,
+  Skeleton,
+  Text,
+} from "@chakra-ui/react";
+import React, { useEffect, useState } from "react";
+import { academic } from "../../assets/js/Academic";
+import { getRecordsSummary } from "../../services/recordsApi";
+import Apps from "../admin/Apps";
 
 export default function UserDashboard() {
-  return <Box>UserDashboard</Box>;
+  const [counts, setCounts] = useState({});
+  const [total, setTotal] = useState(0);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    let alive = true;
+    async function load() {
+      try {
+        const data = await getRecordsSummary();
+        if (alive) {
+          setCounts(data.counts || {});
+          setTotal(data.total || 0);
+        }
+      } catch {
+        if (alive) {
+          setCounts({});
+          setTotal(0);
+        }
+      } finally {
+        if (alive) setLoading(false);
+      }
+    }
+    load();
+    return () => {
+      alive = false;
+    };
+  }, []);
+
+  return (
+    <Box
+      backgroundColor="#E9F6FF"
+      px={{ base: 3, sm: 4, md: 6 }}
+      py={{ base: 4, md: 5 }}
+      minH="70vh"
+    >
+      <Box mb={4}>
+        <Flex align="center" gap={2} mb={1} flexWrap="wrap">
+          <Text fontSize={{ base: "18px", md: "22px" }} fontWeight="700" color="#1B3A4B">
+            User Workspace
+          </Text>
+          <Badge colorScheme="teal">role: user</Badge>
+        </Flex>
+        <Text fontSize="sm" color="gray.600">
+          View shared academic modules. You can add records, and edit/delete only your own.
+          {loading ? "" : ` ${total} total records in the system.`}
+        </Text>
+      </Box>
+
+      <Box>
+        <Text fontSize={{ base: "17px", md: "20px" }} fontWeight="600" color="#1B3A4B" mb={3}>
+          Academics
+        </Text>
+        {loading ? (
+          <SimpleGrid columns={{ base: 3, sm: 4, md: 6, lg: 8 }} spacing={{ base: 2, md: 3 }}>
+            {Array.from({ length: 8 }).map((_, i) => (
+              <Skeleton key={i} h="110px" borderRadius="8px" />
+            ))}
+          </SimpleGrid>
+        ) : (
+          <SimpleGrid columns={{ base: 3, sm: 4, md: 6, lg: 8 }} spacing={{ base: 2, md: 3 }}>
+            {academic.map((ele, i) => (
+              <Apps
+                key={i}
+                data={ele}
+                count={counts?.[ele.endPoint] || 0}
+                basePath="/user/dashboard"
+              />
+            ))}
+          </SimpleGrid>
+        )}
+      </Box>
+    </Box>
+  );
 }

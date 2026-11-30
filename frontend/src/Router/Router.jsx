@@ -9,6 +9,7 @@ import Signup from "../Pages/Signup";
 import AdminDashboard from "../Pages/admin/AdminDashboard";
 import MasterDataAdmin from "../Pages/admin/MasterDataAdmin";
 import Users from "../Pages/admin/Users";
+import UserDashboard from "../Pages/user/UserDashboard";
 
 export default function Router() {
   return (
@@ -16,6 +17,7 @@ export default function Router() {
       <Route path="/" element={<Home />} />
       <Route path="/login" element={<Login />} />
       <Route path="/signup" element={<Signup />} />
+
       <Route
         path="/admin/dashboard"
         element={
@@ -48,6 +50,24 @@ export default function Router() {
           </ProtectedRoute>
         }
       />
+
+      <Route
+        path="/user/dashboard"
+        element={
+          <ProtectedRoute>
+            <UserDashboard />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/user/dashboard/:name"
+        element={
+          <ProtectedRoute>
+            <Redirect />
+          </ProtectedRoute>
+        }
+      />
+
       <Route path="/*" element={<Error />} />
     </Routes>
   );

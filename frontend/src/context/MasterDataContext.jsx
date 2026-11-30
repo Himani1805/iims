@@ -26,12 +26,12 @@ const FALLBACK = {
 };
 
 export function MasterDataProvider({ children }) {
-  const { isAuthenticated, isAdmin } = useAuth();
+  const { isAuthenticated } = useAuth();
   const [items, setItems] = useState(FALLBACK);
   const [loading, setLoading] = useState(false);
 
   async function refresh() {
-    if (!isAuthenticated || !isAdmin) {
+    if (!isAuthenticated) {
       setItems(FALLBACK);
       return;
     }
@@ -57,7 +57,7 @@ export function MasterDataProvider({ children }) {
 
   useEffect(() => {
     refresh();
-  }, [isAuthenticated, isAdmin]);
+  }, [isAuthenticated]);
 
   const value = useMemo(
     () => ({
