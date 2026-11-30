@@ -73,7 +73,13 @@ export default function Users() {
             Promote or demote accounts. At least one admin is always required.
           </Text>
         </Box>
-        <Button as={RouterLink} to="/admin/dashboard" variant="outline" borderColor="#1B3A4B">
+        <Button
+          as={RouterLink}
+          to="/admin/dashboard"
+          variant="outline"
+          borderColor="#1B3A4B"
+          w={{ base: "100%", sm: "auto" }}
+        >
           Back to Dashboard
         </Button>
       </Flex>

@@ -168,21 +168,27 @@ export default function ModuleWorkspace({ moduleKey }) {
   const columns = [
     ...(config.academicFields ? ["Institution", "School", "Department", "Programme"] : []),
     ...config.fields.map((f) => f.key),
-  ].slice(0, 6);
+  ].slice(0, 5);
 
   return (
     <Box px={{ base: 3, md: 6 }} pb={10}>
       <Flex
         justifyContent={"space-between"}
-        alignItems={"center"}
+        alignItems={{ base: "stretch", sm: "center" }}
         mb={5}
         gap={3}
-        flexWrap={"wrap"}
+        direction={{ base: "column", sm: "row" }}
       >
-        <Text fontSize={{ base: "20px", md: "26px" }} fontWeight={"700"} color={"#1B3A4B"}>
+        <Text fontSize={{ base: "18px", md: "26px" }} fontWeight={"700"} color={"#1B3A4B"}>
           {config.title}
         </Text>
-        <Button as={RouterLink} to="/admin/dashboard" variant={"outline"} borderColor={"#1B3A4B"}>
+        <Button
+          as={RouterLink}
+          to="/admin/dashboard"
+          variant={"outline"}
+          borderColor={"#1B3A4B"}
+          w={{ base: "100%", sm: "auto" }}
+        >
           Back to Dashboard
         </Button>
       </Flex>
@@ -248,11 +254,17 @@ export default function ModuleWorkspace({ moduleKey }) {
           ))}
         </Flex>
 
-        <Flex gap={3} mt={5}>
-          <Button bg={"#1B3A4B"} color={"white"} _hover={{ bg: "#14303e" }} onClick={handleSave}>
+        <Flex gap={3} mt={5} direction={{ base: "column", sm: "row" }}>
+          <Button
+            bg={"#1B3A4B"}
+            color={"white"}
+            _hover={{ bg: "#14303e" }}
+            onClick={handleSave}
+            w={{ base: "100%", sm: "auto" }}
+          >
             {editingId ? "Update" : "Save"}
           </Button>
-          <Button variant={"outline"} onClick={handleReset}>
+          <Button variant={"outline"} onClick={handleReset} w={{ base: "100%", sm: "auto" }}>
             Reset
           </Button>
         </Flex>
@@ -268,16 +280,16 @@ export default function ModuleWorkspace({ moduleKey }) {
           as="form"
           onSubmit={handleSearch}
           justifyContent={"space-between"}
-          alignItems={"center"}
-          px={4}
+          alignItems={{ base: "stretch", md: "center" }}
+          px={{ base: 3, md: 4 }}
           py={3}
           gap={3}
-          flexWrap="wrap"
+          direction={{ base: "column", md: "row" }}
         >
           <Text fontWeight={"600"}>
             Saved records ({total})
           </Text>
-          <Flex gap={2} flex="1" maxW="420px">
+          <Flex gap={2} w={{ base: "100%", md: "auto" }} maxW={{ md: "420px" }} flex={{ md: "1" }}>
             <Input
               size="sm"
               bg="white"
@@ -300,7 +312,7 @@ export default function ModuleWorkspace({ moduleKey }) {
             No records found. {query ? "Try a different search." : "Fill the form and click Save."}
           </Text>
         ) : (
-          <Table size={"sm"}>
+          <Table size={"sm"} minW="640px">
             <Thead bg={"#f7fafc"}>
               <Tr>
                 {columns.map((col) => (

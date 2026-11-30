@@ -129,16 +129,29 @@ App runs at `http://127.0.0.1:5173`
 
 ## Deploy
 
+### Live URLs
+
+- Frontend: `https://iims-five.vercel.app`
+- Backend: `https://iims-s9ze.onrender.com`
+
 ### Frontend (Vercel)
 
 - `frontend/vercel.json` already has SPA rewrites
-- Set `VITE_API_URL` to your hosted API base, e.g. `https://hs-academic-api.onrender.com/api`
+- Production API URL is in `frontend/.env.production`
 - Root directory: `frontend`
 
 ### Backend (Render / Railway / Fly)
 
 - Use root `render.yaml`, or point host at `backend/` with `npm start`
-- Set `MONGO_URI`, `JWT_SECRET`, `CLIENT_URL` (your Vercel URL)
+- Set `MONGO_URI`, `JWT_SECRET`, `CLIENT_URL` (comma-separated origins OK)
+
+### Still good next upgrades
+
+- Domain-specific module UIs (calendar, attendance grid, charts)
+- Refresh tokens + email verification
+- Delete unused stub pages under `frontend/src/Pages/admin/Academic|Administrator`
+- E2E tests (Playwright) for login + CRUD
+- Atlas Network Access: keep `0.0.0.0/0` (or Render IPs) for cloud deploy
 
 ## Scripts
 

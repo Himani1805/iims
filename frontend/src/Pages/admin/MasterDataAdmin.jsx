@@ -102,7 +102,13 @@ export default function MasterDataAdmin() {
             Manage Institution, School, Programme and other shared dropdown values.
           </Text>
         </Box>
-        <Button as={RouterLink} to="/admin/dashboard" variant="outline" borderColor="#1B3A4B">
+        <Button
+          as={RouterLink}
+          to="/admin/dashboard"
+          variant="outline"
+          borderColor="#1B3A4B"
+          w={{ base: "100%", sm: "auto" }}
+        >
           Back to Dashboard
         </Button>
       </Flex>
